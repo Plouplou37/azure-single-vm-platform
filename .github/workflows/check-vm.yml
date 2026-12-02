@@ -1,0 +1,67 @@
+# By hand (Actions › Check the VM › Run workflow, on main): Ansible on the VM (ansible/, its README)
+# through Azure Run Command, as each deployment does before deploy.sh. "check": what would change,
+# shown, nothing done; on a VM as ansible/ describes it, changed=0. "apply": done. No secret stored
+# in GitHub: the same OIDC sign-in as the deploy job, which Azure accepts only for workflows
+# running on main.
+name: Check the VM
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "check: show what would change; apply: change it"
+        type: choice
+        options: [check, apply]
+        default: check
+
+permissions:
+  contents: read
+
+# One run at a time. Its own group: in the deployments' group, a run waiting there would cancel a
+# deployment waiting too. Do not "apply" while a deployment runs (Actions tab).
+concurrency:
+  group: check-vm
+  cancel-in-progress: false
+
+jobs:
+  configure:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read # configure.sh downloads ansible/ of this commit
+      id-token: write # sign in to Azure with OIDC
+    env:
+      RG: rg-overlook-prod
+      VM: vm-overlook-prod
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Identity limited to reading the VM and Run Command on it (infra/iam.tf)
+      - uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      # The token as a line of the script sent, never a parameter (deploy job, deploy.yml)
+      - name: Ansible through Run Command
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          [ -n "$TOKEN" ] || { echo "::error::GITHUB_TOKEN is empty"; exit 1; }
+          script="$RUNNER_TEMP/configure.sh"
+          { head -n 1 deploy/configure.sh; printf 'GH_TOKEN=%q\n' "$TOKEN"; tail -n +2 deploy/configure.sh; } > "$script"
+          output=$(az vm run-command invoke -g "$RG" -n "$VM" --command-id RunShellScript \
+            --scripts @"$script" \
+            --parameters "$GITHUB_SHA" "$GITHUB_REPOSITORY" "$MODE" \
+            --query "value[0].message" -o tsv)
+          rm -f "$script"
+          echo "$output"
+          if echo "$output" | grep -qxF "CONFIGURE_OK $GITHUB_SHA $MODE"; then
+            echo "Ansible ($MODE) went through on the VM ($GITHUB_SHA)" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::error::Ansible did not go through: see the output above (the VM is off in the evening and at the weekend)"
+            exit 1
+          fi

@@ -1,0 +1,237 @@
+# On every push to main: check the code, build the Docker images, push them to GHCR, then, on the
+# VM through Azure Run Command, configure the system (Ansible) and deploy (no SSH, no Azure secret
+# stored in GitHub).
+# On a pull request: check the code only.
+# Building the images and deploying need an Azure subscription set up for this repository
+# (docs/operations.md): until the repository variable DEPLOY_ENABLED is set to true, a push to
+# main runs the checks only.
+name: Build and deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Two pushes in a row: the second waits for the first instead of running at the same time
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        app: [web, api]
+    defaults:
+      run:
+        working-directory: apps/${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/${{ matrix.app }}/package-lock.json
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      # The production build catches what the type check does not (a hook reaching a server
+      # component, for one): in the pull request, not when the image is built on main
+      - if: matrix.app == 'web'
+        run: npm run build
+
+  # The deploy/ files are checked here, not discovered broken on the VM
+  check-deploy-files:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Shell scripts
+        run: bash -n deploy/*.sh ansible/roles/*/files/*.sh
+
+      # Ansible's syntax, with the ansible-core of the VM (Ubuntu 24.04's) and the collections of
+      # requirements.yml: a mistake stops here, not in the deployment
+      - name: Ansible
+        working-directory: ansible
+        run: |
+          python3 -m venv "$RUNNER_TEMP/ansible"
+          "$RUNNER_TEMP/ansible/bin/pip" install --quiet ansible-core==2.16.3
+          export PATH="$RUNNER_TEMP/ansible/bin:$PATH" ANSIBLE_COLLECTIONS_PATH="$RUNNER_TEMP/collections"
+          ansible-galaxy collection install -r requirements.yml -p "$RUNNER_TEMP/collections" > /dev/null
+          ansible-playbook site.yml --syntax-check
+
+      - name: docker-compose.yml
+        env: # dummy values: only the syntax is checked
+          API_DIGEST: sha256:0000000000000000000000000000000000000000000000000000000000000000
+          WEB_DIGEST: sha256:0000000000000000000000000000000000000000000000000000000000000000
+          DOMAIN: example.com
+          DB_ROOT_PASSWORD: x
+          DB_APP_PASSWORD: x
+          DB_MIGRATE_PASSWORD: x
+        run: docker compose -f deploy/docker-compose.yml config --quiet
+
+      - name: Caddyfile
+        # A dummy bcrypt hash (Caddy's documentation example), in single quotes for its $ signs
+        run: |
+          docker run --rm -e DOMAIN=example.com \
+            -e 'MONITOR_PASSWORD_HASH=$2a$14$Zkx19XLiW6VYouLHR5NmfOFU0z2GTNmpkT/5qqR7hx4IjWJPDhjvG' \
+            -v "$PWD/deploy/caddy:/etc/caddy:ro" \
+            caddy:2 caddy validate --config /etc/caddy/Caddyfile
+
+  # The Terraform code too, without any Azure account: its layout (fmt), then its syntax and
+  # references (validate), with the provider version of .terraform.lock.hcl. Not applied here:
+  # a person applies it from Cloud Shell (infra/apply.sh).
+  check-infra:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Terraform
+        run: |
+          tf() { docker run --rm -v "$PWD/infra:/infra" -w /infra hashicorp/terraform:1.17.2 "$@"; }
+          tf fmt -check -diff -recursive
+          tf init -backend=false -input=false
+          tf validate
+
+  images:
+    needs: [test, check-deploy-files, check-infra] # nothing is built if a check fails
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write # publish images to GHCR
+    outputs: # what the VM pulls (deploy job): each image by its digest
+      api: ${{ steps.push.outputs.api }}
+      web: ${{ steps.push.outputs.web }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Log in to GHCR
+        run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # Image name in lower case (required by GHCR), tagged with the commit SHA: one image per version.
+      # The "source" label links the image to the repository, so it stays private like the repository.
+      # Its digest (sha256 of its content) goes to the deploy job: the VM pulls that exact image.
+      # A tag can be moved to another image by anyone who may write packages; a digest cannot.
+      # Both images in one job: a matrix cannot hand one output per image to the next job.
+      - name: Build and push
+        id: push
+        run: |
+          for app in api web; do
+            IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}-${app}:${GITHUB_SHA}"
+            docker build --pull \
+              --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
+              --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
+              -t "$IMAGE" "apps/${app}"
+            docker push "$IMAGE"
+            # As GHCR holds it: what a pull by digest gets
+            digest="$(docker buildx imagetools inspect "$IMAGE" --format '{{.Manifest.Digest}}')"
+            [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::No digest for $IMAGE: '$digest'"; exit 1; }
+            echo "${app}=${digest}" >> "$GITHUB_OUTPUT"
+            echo "Pushed: $IMAGE ($digest)" >> "$GITHUB_STEP_SUMMARY"
+          done
+
+  deploy:
+    needs: images
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read # configure.sh and deploy.sh download the ansible/ and deploy/ files of this commit
+      packages: read # the VM pulls the images from GHCR
+      id-token: write # sign in to Azure with OIDC
+    env:
+      RG: rg-overlook-prod
+      VM: vm-overlook-prod
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Identity limited to reading the VM and Run Command on it (infra/iam.tf)
+      - uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      # The VM is off in the evening and at the weekend: say so clearly instead of a Run Command error
+      - name: Is the VM on?
+        run: |
+          # get-instance-view reads the VM only ("az vm show -d" also reads the NIC and IP: not allowed)
+          state=$(az vm get-instance-view -g "$RG" -n "$VM" \
+            --query "instanceView.statuses[?starts_with(code, 'PowerState/')].displayStatus | [0]" -o tsv 2> /dev/null || true)
+          echo "VM state: ${state:-unknown}"
+          if [ -n "$state" ] && [ "$state" != "VM running" ]; then
+            echo "::error::The VM is off. The images are on GHCR: re-run this job (Re-run failed jobs) once the VM is on, from 9:30 on weekdays."
+            exit 1
+          fi
+
+      # First the system, as ansible/ of this commit describes it (its README): on a VM already right,
+      # nothing changes. Should it fail, nothing is deployed. A new minor or major version of Docker
+      # restarts every container here. The token as in the next step: a line of the script sent.
+      - name: Configure the VM through Run Command (Ansible)
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          [ -n "$TOKEN" ] || { echo "::error::GITHUB_TOKEN is empty"; exit 1; }
+          script="$RUNNER_TEMP/configure.sh"
+          { head -n 1 deploy/configure.sh; printf 'GH_TOKEN=%q\n' "$TOKEN"; tail -n +2 deploy/configure.sh; } > "$script"
+          output=$(az vm run-command invoke -g "$RG" -n "$VM" --command-id RunShellScript \
+            --scripts @"$script" \
+            --parameters "$GITHUB_SHA" "$GITHUB_REPOSITORY" apply \
+            --query "value[0].message" -o tsv)
+          rm -f "$script"
+          echo "$output"
+          if ! echo "$output" | grep -qxF "CONFIGURE_OK $GITHUB_SHA apply"; then
+            echo "::error::Ansible did not go through: see the output above. Nothing was deployed."
+            exit 1
+          fi
+
+      # deploy.sh is sent from this commit and run on the VM as root, with the SHA and the digests of
+      # the images built above (what the VM pulls). GITHUB_TOKEN expires at the end of the job: the
+      # VM keeps no GitHub secret. It goes in the script, as a line right under the first, not as a
+      # parameter: parameters become deploy.sh's command line, which every process on the VM sees
+      # (Netdata included). Run Command does not fail when the script fails, so success is read from
+      # the DEPLOY_OK line the script prints last.
+      - name: Deploy through Run Command
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          API_DIGEST: ${{ needs.images.outputs.api }}
+          WEB_DIGEST: ${{ needs.images.outputs.web }}
+        run: |
+          [ -n "$TOKEN" ] || { echo "::error::GITHUB_TOKEN is empty"; exit 1; }
+          for d in "$API_DIGEST" "$WEB_DIGEST"; do
+            [[ "$d" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::No image digest from the images job: '$d'"; exit 1; }
+          done
+          script="$RUNNER_TEMP/deploy.sh"
+          # %q: quoted for bash whatever characters the token holds (GitHub changes its format)
+          { head -n 1 deploy/deploy.sh; printf 'GH_TOKEN=%q\n' "$TOKEN"; tail -n +2 deploy/deploy.sh; } > "$script"
+          output=$(az vm run-command invoke -g "$RG" -n "$VM" --command-id RunShellScript \
+            --scripts @"$script" \
+            --parameters "$GITHUB_SHA" "$GITHUB_REPOSITORY" "$GITHUB_ACTOR" "$API_DIGEST" "$WEB_DIGEST" \
+            --query "value[0].message" -o tsv)
+          rm -f "$script"
+          echo "$output"
+          # The whole line, as deploy.sh prints it: the logs shown on a failure have a prefix
+          if echo "$output" | grep -qxF "DEPLOY_OK $GITHUB_SHA"; then
+            echo "Deployed: https://overlook-prod.francecentral.cloudapp.azure.com ($GITHUB_SHA)" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::error::Deployment failed: see the output above (the previous version was restored)"
+            exit 1
+          fi

@@ -1,0 +1,53 @@
+# Dependabot (GitHub): pull requests that bring the dependencies up to date (docs/operations.md,
+# "Dependency updates"). Nothing reaches production by itself: each pull request passes the
+# checks and a person merges it, which deploys it.
+# - Security fixes: as soon as a flaw is published, once "Dependabot security updates" is on in
+#   the repository's settings.
+# - Everything else: on the schedules below, grouped. A new release waits 7 days first
+#   (cooldown): time for a hijacked package to be found and withdrawn.
+version: 2
+updates:
+  # The VM's images (deploy/docker-compose.yml): Caddy, MySQL, ClamAV, Netdata
+  - package-ecosystem: docker-compose
+    directory: /deploy
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    ignore:
+      # Our own images: tagged with the commit SHA by the CI, nothing to update
+      - dependency-name: "*overlook-*"
+      # MySQL stays on 8.4 (long-term support) and ClamAV on 1.4: their patches only
+      - dependency-name: mysql
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: clamav/clamav
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+
+  # The packages of the API and of the web: one pull request per app for the minor versions and
+  # the patches; a major version comes alone, as it may need changes in our code
+  - package-ecosystem: npm
+    directories: [/apps/api, /apps/web]
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      minor-and-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    ignore:
+      # The Node.js types follow the Node.js the images run (node:24-alpine): their major version
+      # changes with it, by hand
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      # Tailwind 4 configures itself in a new way: a branch of its own, not a version bump
+      - dependency-name: tailwindcss
+        update-types: ["version-update:semver-major"]
+
+  # The actions of the workflows, pinned by commit SHA: Dependabot updates the SHA and its comment
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7

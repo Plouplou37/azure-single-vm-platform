@@ -1,0 +1,9 @@
+# The VM, as it must be. Roles in this order: each one may count on the ones before it.
+- name: Configure the platform's VM
+  hosts: localhost
+  become: true
+  roles:
+    - base # packages, automatic security updates, clock, firewall, journal, logs
+    - docker # Docker Engine from Docker's repository, pinned, and its settings
+    - data_disk # the data disk on /data, never formatted when it holds data, and its folders
+    - platform # /opt/platform, the .env's settings, backups, the containers' network guard

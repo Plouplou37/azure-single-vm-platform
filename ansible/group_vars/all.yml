@@ -1,0 +1,22 @@
+# The settings of this environment that are not secret: the role `platform` writes each one into
+# /opt/platform/.env, at each deployment (README.md, "Changing a setting"). Committed on purpose:
+# nothing here is a secret. The passwords and keys are made on the VM by deploy.sh; the Graph
+# secret is kept in Key Vault. No value may be empty: the role refuses it.
+# Replace these example values with your own before the first deployment.
+platform_env:
+  DOMAIN: overlook-prod.francecentral.cloudapp.azure.com # <dns_label>.<region>.cloudapp.azure.com, or your own domain
+  COMPANY_NAME: "Example Asset Management" # signs the e-mails
+  BRAND: example # its logos: deploy/brand/<BRAND>
+  KEY_VAULT: kv-overlook-prod # terraform output
+  FILES_STORAGE_ACCOUNT: stoverlookprodfiles # terraform output
+  BACKUP_STORAGE_ACCOUNT: stoverlookprodbackup # terraform output
+  GRAPH_TENANT_ID: "00000000-0000-0000-0000-000000000000" # Entra tenant of the mail application
+  GRAPH_CLIENT_ID: "00000000-0000-0000-0000-000000000000" # its application (client) ID
+  MAIL_FROM: "noreply@example.com"
+  NETDATA_ALERT_TO: alerts@example.com
+
+# The VM's clock: UTC (backup.cron and the logs count on it; the screens show Paris time)
+timezone: Etc/UTC
+
+# Docker Engine, pinned (role docker).
+docker_version: "5:29.9.3-1~ubuntu.24.04~noble"

@@ -1,0 +1,28 @@
+/* React Flow (13 and later) ships its styles inside a cascade layer, @layer xyflow. CSS outside any
+   layer wins over CSS inside one, whatever the selectors: Tailwind's reset (preflight), outside any
+   layer, would wipe the background, border, padding and colour of the zoom buttons. Their rules
+   are restated here, outside any layer, with React Flow's own variables. The node handles are
+   invisible on purpose (MapNode.tsx): nothing to restate for them. */
+
+.react-flow__controls-button {
+  padding: 4px;
+  background: var(--xy-controls-button-background-color, var(--xy-controls-button-background-color-default));
+  border-bottom: 1px solid
+    var(--xy-controls-button-border-color-props, var(--xy-controls-button-border-color, var(--xy-controls-button-border-color-default)));
+  color: var(--xy-controls-button-color-props, var(--xy-controls-button-color, var(--xy-controls-button-color-default)));
+}
+
+.react-flow__controls-button:hover {
+  background: var(
+    --xy-controls-button-background-color-hover-props,
+    var(--xy-controls-button-background-color-hover, var(--xy-controls-button-background-color-hover-default))
+  );
+  color: var(
+    --xy-controls-button-color-hover-props,
+    var(--xy-controls-button-color-hover, var(--xy-controls-button-color-hover-default))
+  );
+}
+
+.react-flow__controls-button:last-child {
+  border-bottom: none;
+}
