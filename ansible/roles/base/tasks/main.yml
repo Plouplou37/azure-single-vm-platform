@@ -1,0 +1,91 @@
+# The system: packages, automatic security updates, clock, firewall, journal, the platform's logs.
+
+- name: Ensure the base packages are installed
+  ansible.builtin.apt:
+    name:
+      - ca-certificates
+      - curl
+      - ufw
+      - unattended-upgrades
+    state: present
+    update_cache: true
+    cache_valid_time: 3600 # apt update at most once an hour: re-runs stay quick
+    lock_timeout: 600 # a new VM: Ubuntu's own updates may hold apt's lock after the first boot
+
+- name: Ensure the clock is on {{ timezone }}
+  community.general.timezone:
+    name: "{{ timezone }}"
+
+# Ubuntu's security updates, every day. No automatic reboot after a kernel update: the VM is
+# stopped every evening and started every weekday morning, on the newest kernel installed.
+- name: Ensure automatic security updates are on
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+    owner: root
+    group: root
+    mode: "0644"
+
+# The VM's own firewall, the same rule as the NSG (infra/network.tf): only 80 and 443 come in,
+# port 22 stays closed. The containers' traffic goes through Docker's rules, which ufw does not see.
+- name: Ensure the firewall denies incoming and allows outgoing traffic by default
+  community.general.ufw:
+    default: "{{ item.policy }}"
+    direction: "{{ item.direction }}"
+  loop:
+    - { direction: incoming, policy: deny }
+    - { direction: outgoing, policy: allow }
+
+- name: Ensure the web ports are open (80 for Let's Encrypt and the redirection, 443 for the site)
+  community.general.ufw:
+    rule: allow
+    port: "{{ item }}"
+    proto: tcp
+  loop: ["80", "443"]
+
+- name: Ensure the firewall is on
+  community.general.ufw:
+    state: enabled
+
+# The VM's journal, which also holds every container's logs: 7 days, 1 GB at most (files/journald.conf)
+- name: Ensure the journal's settings folder exists
+  ansible.builtin.file:
+    path: /etc/systemd/journald.conf.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Ensure the journal keeps 7 days and 1 GB at most
+  ansible.builtin.copy:
+    src: journald.conf
+    dest: /etc/systemd/journald.conf.d/overlook.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart journald
+
+# The platform's own logs (deployments, backups, Ansible's runs) would otherwise grow forever.
+# Checked by logrotate before it is put in place: a typing error never breaks the rotation.
+# "su root adm": /var/log is writable by the syslog group, which logrotate refuses without it.
+# Ubuntu's /etc/logrotate.conf sets it for every file; written here too because the check reads
+# this file alone.
+- name: Ensure the platform's logs are rotated, 8 weeks kept
+  ansible.builtin.copy:
+    dest: /etc/logrotate.d/overlook
+    content: |
+      /var/log/overlook-*.log {
+          su root adm
+          weekly
+          rotate 8
+          compress
+          delaycompress
+          missingok
+          notifempty
+      }
+    owner: root
+    group: root
+    mode: "0644"
+    validate: /usr/sbin/logrotate -d %s

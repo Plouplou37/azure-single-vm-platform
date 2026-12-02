@@ -1,0 +1,2164 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================================
+   TABLE OF CONTENTS
+   ----------------------------------------------------------------------------
+   1. BASE              — Tailwind border default override
+   2. THEME TOKENS      — :root + light + dark semantic CSS variables
+   3. HIGHCHARTS        — SVG color overrides for light + dark scopes
+   4. LOGO              — brand logo dual-render + theme switching
+   5. TYPOGRAPHY        — fluid sizes, eyebrows, micro-action
+   6. FORMS             — form-input, form-surface, pill-action, alerts
+   7. INDICATORS        — perf +/- indicators, live-indicator, action-destructive
+   8. GRADIENTS         — brand gradient variables + utility classes
+   9. SHADOWS & EFFECTS — chart tooltip, table sticky, transparent blur
+  10. SCROLLBARS        — global thin scrollbars + .no-scrollbar
+  11. LAYOUT            — navbar spacing, allotment gutter
+  12. ANIMATIONS        — tier transition popover, market trends, logo shimmer
+  13. PRINT             — A4 surfaces, hide chrome
+  14. ANALYSIS SIDEBAR  — densité des barres latérales d'analyse (--field-*)
+   ========================================================================== */
+
+/* ============================================================================
+   1. BASE
+   ========================================================================== */
+
+/* Override Tailwind's default border color so bare `border` uses our theme token */
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--color-border);
+  }
+}
+
+body {
+  color: var(--foreground);
+  background: var(--background);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+html,
+body,
+#__next {
+  scroll-behavior: smooth;
+}
+
+/* ============================================================================
+   2. THEME TOKENS
+   ========================================================================== */
+
+:root,
+[data-theme='light'] {
+  /* ── Surfaces & text ── */
+  --color-bg: #f5f5f5;
+  --color-surface: #ffffff;
+  --color-surface-hover: #ededed;
+  --color-surface-elevated: #ffffff;
+
+  --color-text: #2a4869;
+  --color-text-secondary: #808080;
+  --color-text-muted: #a0a0a0;
+  --color-text-inverse: #ffffff;
+
+  /* ── Brand ── */
+  --color-primary: #1e69aa;
+  --color-primary-light: #85acc1;
+  --color-primary-dark: #2a4869;
+  --color-secondary: #3ea0d9;
+  --color-success: #76bb6b;
+  --color-warning: #ba9950;
+  --color-error: #ef4444;
+
+  /* ── Semantic state backgrounds (atténués pour bannières/alerts) ── */
+  --color-success-bg: rgba(118, 187, 107, 0.12);
+  --color-success-border: rgba(118, 187, 107, 0.35);
+  --color-warning-bg: rgba(186, 153, 80, 0.12);
+  --color-warning-border: rgba(186, 153, 80, 0.35);
+  --color-error-bg: rgba(239, 68, 68, 0.1);
+  --color-error-border: rgba(239, 68, 68, 0.3);
+
+  /* ── Borders ── */
+  --color-border: #e0e0e0;
+  --color-border-hover: #bbcddd;
+
+  /* ── Charter accents (referenced by gradient helpers) ── */
+  --color-gris: #c4c4c4;
+  --color-bleu: #1e69aa;
+
+  /* ── Brand gradient stops (used by .logo-gradient-hover et autres dégradés) ── */
+  --color-accent-blue: #3ea0d9;
+  --color-accent-green: #76bb6b;
+  --color-accent-deep: #2a4869;
+  --color-accent-gold: #b49b78;
+
+  /* ── Scrollbars ── */
+  --color-scrollbar-thumb: #a8c4d4;
+  --color-scrollbar-thumb-hover: #2a4869;
+  --color-scrollbar-track: #f5f5f5;
+
+  /* ── Overlays ── */
+  --color-overlay: rgba(255, 255, 255, 0.5);
+  --color-modal-backdrop: rgba(0, 0, 0, 0.5);
+
+  /* ── Charts ── */
+  --color-chart-bg: #ffffff;
+  --color-chart-text: #2a4869;
+  --color-chart-axis: #5b7186;
+  --color-chart-grid: #ededed;
+  --color-chart-crosshair: rgba(42, 72, 105, 0.15);
+  --color-chart-tooltip-bg: rgba(255, 255, 255, 0.96);
+  --color-chart-tooltip-border: #ededed;
+  --color-chart-range-hover: #e6f3ff;
+  --color-chart-range-selected: #2a4869;
+  --color-chart-range-selected-text: #ffffff;
+  --color-chart-export-bg: rgba(255, 255, 255, 0.9);
+  --color-chart-export-border: rgba(42, 72, 105, 0.1);
+  --color-chart-navigator-mask: rgba(97, 140, 185, 0.1);
+  --color-chart-input-border: #aabbc8;
+
+  /* ── Theme swatches (ThemeSelector preview — frozen colors per theme) ── */
+  --swatch-light-bg: #ffffff;
+  --swatch-light-text: #2a4869;
+  --swatch-light-secondary: #cbd5de;
+  --swatch-light-accent: #3ea0d9;
+  --swatch-light-border: #e0e0e0;
+  --swatch-dark-bg: #12202e;
+  --swatch-dark-text: #d1e0ec;
+  --swatch-dark-secondary: #4a5566;
+  --swatch-dark-accent: #5bb8e8;
+  --swatch-dark-border: #2a2b35;
+
+  /* ── Shadows ── */
+  --shadow-chart-tooltip: 0 2px 4px rgba(0, 0, 0, 0.3);
+  --shadow-chart-tooltip-hover: 0 4px 8px rgba(59, 130, 246, 0.3);
+  --shadow-input-soft: 0 2px 4px rgba(0, 0, 0, 0.1);
+  --shadow-table-sticky: 2px 0 5px -2px rgba(0, 0, 0, 0.1);
+
+  /* ── Legacy aliases (keep existing Tailwind references working) ── */
+  --background: #ffffff;
+  --foreground: #171717;
+
+  /* ── Fluid typography ── */
+  --font-size-fluid-4xs: clamp(0.45rem, 0.42rem + 0.15vw, 0.6rem);
+  --font-size-fluid-3xs: clamp(0.6rem, 0.55rem + 0.25vw, 0.75rem);
+  --font-size-fluid-2xs: clamp(0.7rem, 0.65rem + 0.15vw, 0.8rem);
+  --font-size-fluid-xs: clamp(0.75rem, 0.72rem + 0.18vw, 0.875rem);
+  --font-size-fluid-sm: clamp(0.875rem, 0.84rem + 0.26vw, 1rem);
+  --font-size-fluid-md: clamp(1rem, 0.96rem + 0.32vw, 1.125rem);
+  --font-size-fluid-lg: clamp(1.25rem, 1.16rem + 0.5vw, 1.5rem);
+  --font-size-fluid-xl: clamp(1.5rem, 1.32rem + 0.9vw, 2.125rem);
+  --font-size-fluid-2xl: clamp(1.875rem, 1.62rem + 1.2vw, 2.75rem);
+  --font-size-fluid-3xl: clamp(2.25rem, 1.9rem + 1.8vw, 3.25rem);
+  --font-size-fluid-4xl: clamp(2.75rem, 2.4rem + 1.5vw, 3.75rem);
+  --font-size-fluid-5xl: clamp(3.25rem, 2.9rem + 1.8vw, 4.5rem);
+  --font-size-fluid-6xl: clamp(4rem, 3.4rem + 2.9vw, 6rem);
+  --font-size-fluid-7xl: clamp(5rem, 4.1rem + 4.3vw, 8rem);
+  --font-size-fluid-8xl: clamp(6rem, 4.9rem + 5.7vw, 10rem);
+  --font-size-fluid-9xl: clamp(7rem, 5.6rem + 7.1vw, 12rem);
+
+  /* ── Table font scale ── (multiplie les tailles de police des tableaux
+     d'analyse ; piloté par la taille de police via GraphStyleProvider :
+     fontSize / défaut(12px) ⇒ 1 au défaut). Fallback = 1 hors contexte d'analyse. */
+  --tbl-fz: 1;
+
+  /* ── Layout ── */
+  --navbar-height: clamp(12px, 3.6vw, 165px);
+  --quote-banner-height: 42px;
+}
+
+[data-theme='dark'] {
+  --color-bg: #0a1420;
+  --color-surface: #16283a;
+  --color-surface-hover: #1f3851;
+  --color-surface-elevated: #1f3851;
+
+  --color-text: #d1e0ec;
+  --color-text-secondary: #b0c4d8;
+  --color-text-muted: #8a9aad;
+  --color-text-inverse: #171717;
+
+  --color-primary: #1e69aa;
+  --color-primary-light: #85acc1;
+  --color-primary-dark: #2a4869;
+  --color-secondary: #5bb8e8;
+  --color-success: #8fd584;
+  --color-warning: #d4b366;
+  --color-error: #f87171;
+
+  --color-success-bg: rgba(143, 213, 132, 0.15);
+  --color-success-border: rgba(143, 213, 132, 0.35);
+  --color-warning-bg: rgba(212, 179, 102, 0.15);
+  --color-warning-border: rgba(212, 179, 102, 0.35);
+  --color-error-bg: rgba(248, 113, 113, 0.15);
+  --color-error-border: rgba(248, 113, 113, 0.35);
+
+  --color-border: #2a4060;
+  --color-border-hover: #426591;
+
+  --color-gris: #3a4a5a;
+  --color-bleu: #5b9bd5;
+
+  --color-accent-blue: #5bb8e8;
+  --color-accent-green: #8fd584;
+  --color-accent-deep: #2a4869;
+  --color-accent-gold: #b49b78;
+
+  --color-scrollbar-thumb: #3a4a5a;
+  --color-scrollbar-thumb-hover: #5b9bd5;
+  --color-scrollbar-track: #1a1b23;
+
+  --color-overlay: rgba(0, 0, 0, 0.5);
+  --color-modal-backdrop: rgba(0, 0, 0, 0.7);
+
+  --color-chart-bg: #16283a;
+  --color-chart-text: #b0c4d8;
+  --color-chart-axis: #7a8fa0;
+  --color-chart-grid: #2a4060;
+  --color-chart-crosshair: rgba(91, 155, 213, 0.2);
+  --color-chart-tooltip-bg: rgba(26, 27, 35, 0.96);
+  --color-chart-tooltip-border: #2a4060;
+  --color-chart-range-hover: rgba(91, 155, 213, 0.15);
+  --color-chart-range-selected: #5b9bd5;
+  --color-chart-range-selected-text: #0f1117;
+  --color-chart-export-bg: rgba(26, 27, 35, 0.9);
+  --color-chart-export-border: rgba(91, 155, 213, 0.15);
+  --color-chart-navigator-mask: rgba(91, 155, 213, 0.15);
+  --color-chart-input-border: #2a4060;
+
+  --shadow-chart-tooltip: 0 2px 4px rgba(0, 0, 0, 0.5);
+  --shadow-chart-tooltip-hover: 0 4px 8px rgba(91, 155, 213, 0.4);
+  --shadow-input-soft: 0 2px 4px rgba(0, 0, 0, 0.3);
+  --shadow-table-sticky: 2px 0 5px -2px rgba(0, 0, 0, 0.4);
+
+  --background: #0f1117;
+  --foreground: #ededed;
+}
+
+/* ============================================================================
+   3. HIGHCHARTS — SVG color overrides
+   ----------------------------------------------------------------------------
+   Highcharts bakes colors into SVG attributes/inline styles at render time by
+   reading CSS variables from document.documentElement. When a subtree (e.g. an
+   A4 surface during print preview) needs a different theme, these rules
+   re-bind SVG fills/strokes to the locally-scoped CSS variables.
+   ========================================================================== */
+
+[data-theme='light'] .highcharts-background,
+[data-theme='light'] .highcharts-plot-background {
+  fill: var(--color-chart-bg) !important;
+}
+[data-theme='light'] .highcharts-yaxis-labels text,
+[data-theme='light'] .highcharts-xaxis-labels text,
+[data-theme='light'] .highcharts-legend-item text,
+[data-theme='light'] .highcharts-title,
+[data-theme='light'] .highcharts-subtitle,
+[data-theme='light'] .highcharts-axis-title,
+/* Étiquettes de total empilé (ex. contributions au risque) + data labels :
+   leur couleur est figée en JS depuis le thème racine, on la rebascule en clair. */
+[data-theme='light'] .highcharts-stack-labels text,
+[data-theme='light'] .highcharts-data-labels text,
+[data-theme='light'] .highcharts-data-label text {
+  fill: var(--color-chart-text) !important;
+  color: var(--color-chart-text) !important;
+}
+[data-theme='light'] .highcharts-grid-line {
+  stroke: var(--color-chart-grid) !important;
+}
+[data-theme='light'] .highcharts-axis-line,
+[data-theme='light'] .highcharts-tick {
+  stroke: var(--color-chart-axis) !important;
+}
+/* Ligne du zéro (plot-line) : couleur figée en JS depuis le thème racine. */
+[data-theme='light'] .highcharts-plot-line {
+  stroke: var(--color-chart-text) !important;
+}
+
+/* Export A4 : on fige la taille de police des graphes (axes + légende) à 12px,
+   en ignorant le réglage « Taille de police » de l'utilisateur, pour un rendu
+   d'export robuste et cohérent avec les tableaux (dont la taille est figée par
+   des classes Tailwind). `.a4-surface` n'existe qu'en aperçu d'impression / PDF,
+   donc le curseur reste actif dans la vue d'analyse normale. Le `!important` bat
+   le style inline posé par Highcharts, y compris à la capture html-to-image. */
+.a4-surface .highcharts-xaxis-labels text,
+.a4-surface .highcharts-yaxis-labels text,
+.a4-surface .highcharts-legend-item text {
+  font-size: 12px !important;
+}
+
+/* Feuilles paysage du « Résumé Marchés » — un seul corps de texte par feuille.
+   Deux corrections par rapport au réglage portrait ci-dessus :
+   1. Les tableaux passent en pixels fixes. Les tokens `tbl-*` reposent sur des
+      `clamp()` avec un terme en `vw` : le corps d'un tableau variait de 8,8 px
+      sur un écran de 1400 px à 9,6 px sur un 1920 px. La taille d'un document
+      imprimé ne doit pas dépendre de la largeur de la fenêtre.
+   2. Le texte des graphes descend de 12 à 11 px pour rejoindre celui des
+      tableaux. Une feuille aligne jusqu'à six graphes à côté d'un tableau —
+      deux corps différents s'y voient immédiatement.
+   11 px est la valeur maximale à laquelle les dix-huit feuilles tiennent
+   (vérifié feuille par feuille) : à 12 px le tableau de la feuille 4 déborde de
+   sa cellule. La règle porte sur `--landscape`, donc les douze pages d'analyse
+   portrait gardent exactement leur rendu. */
+.a4-surface--landscape .tbl-micro,
+.a4-surface--landscape .tbl-sub {
+  font-size: 11px;
+}
+.a4-surface--landscape .tbl-head {
+  font-size: 12px;
+}
+.a4-surface--landscape .tbl-lg {
+  font-size: 13px;
+}
+/* Titres de bloc du « Résumé Marchés » (`SectionTitle`, commun aux pages
+   d'analyse) : leur token est fluide, donc fonction de la largeur de la
+   FENÊTRE — même piège que les tableaux ci-dessus. Fixés au corps des
+   tableaux. */
+.a4-surface--landscape .eyebrow-graph-title {
+  font-size: 11px;
+}
+.a4-surface--landscape .highcharts-xaxis-labels text,
+.a4-surface--landscape .highcharts-yaxis-labels text,
+.a4-surface--landscape .highcharts-legend-item text {
+  font-size: 11px !important;
+}
+
+/* Densité des blocs du « Résumé Marchés » — commandée par la LARGEUR DE LA
+   CELLULE, pas par le fait d'imprimer.
+
+   Le tableau de la feuille 4 occupe une colonne sur trois. À l'écran, avec ses
+   libellés insécables, ses marges de 8 px et ses barres de 32 px, son minimum
+   intrinsèque atteint 492 px pour une cellule de 447 : la dernière colonne
+   passait sous le graphe voisin. Le rendu dense existait déjà, mais conditionné
+   à l'aperçu d'impression — alors que le problème n'est pas d'imprimer, c'est
+   d'être à l'étroit. Une requête de conteneur pose la vraie règle, et vaut pour
+   les dix-huit feuilles comme pour tout bloc qu'un utilisateur resserrerait
+   depuis l'éditeur.
+
+   Le seuil sépare une cellule de tiers de feuille (~447 px) d'une cellule de
+   demi-feuille (~690 px). Tailwind 3.4 n'embarque pas les variantes `@container`
+   (le plugin n'est pas installé), d'où ces règles en CSS brut.
+
+   Les marges de cellule ne sont volontairement PAS touchées ici : elles sont
+   déjà au minimum en feuille A4, et une règle de conteneur les y desserrerait —
+   le tableau de la feuille 4 débordait alors de sa cellule à l'impression. Les
+   barres et le retour à la ligne des libellés suffisent largement : rendre aux
+   quatre colonnes la moitié de leur barre libère 64 px, pour 45 px manquants. */
+.mr-cell {
+  container-type: inline-size;
+}
+
+@container (max-width: 560px) {
+  /* Un libellé sur deux lignes reste lisible ; un tableau rogné perd une
+     colonne entière. Les tableaux ne se replient que s'ils manquent de place :
+     tant qu'il y en a, rien ne bouge. */
+  .mr-cell table th[scope='row'] {
+    white-space: normal;
+  }
+  .mr-cell .mr-inline-bar {
+    width: 1rem;
+  }
+}
+
+/* Tooltip WTF — useHTML: true + className: 'wtf-tooltip' (via `commonTooltip`).
+
+   Les couleurs du tooltip suivent le thème LOCAL, pas celui de <html>.
+   Highcharts fige le fond (attribut SVG `fill`) et la couleur du texte (style
+   inline) au rendu, depuis le thème de la page : une feuille A4 forcée en clair
+   dans une appli en sombre recevait un tooltip sombre, ou un fond clair sous un
+   texte clair. Les `var()` ci-dessous se résolvent sur l'élément, donc dans le
+   `[data-theme]` le plus proche — la feuille A4 ou le Résumé Marchés.
+
+   - Fond + filet : le `<path>` du label — parent `.highcharts-tooltip` pour
+     un tooltip simple ou partagé, `.highcharts-tooltip-box` pour les bulles et
+     l'en-tête de date des tooltips éclatés (« split »). Une règle CSS bat un
+     attribut SVG.
+   - Texte : le span racine posé par Highcharts. Les pastilles de série
+     (`<span style="color:…">●</span>`, plus profondes) gardent leur couleur. */
+.highcharts-tooltip > .highcharts-label-box,
+.highcharts-tooltip-box > .highcharts-label-box {
+  fill: var(--color-chart-tooltip-bg) !important;
+  stroke: var(--color-chart-tooltip-border) !important;
+}
+.wtf-tooltip,
+.wtf-tooltip > span {
+  color: var(--color-text) !important;
+}
+.wtf-tooltip,
+.wtf-tooltip * {
+  font-weight: normal;
+  text-shadow: none;
+}
+.wtf-tooltip b,
+.wtf-tooltip strong {
+  font-weight: 600;
+}
+/* Ligne secondaire d'un tooltip (série, infos du fonds, aide) : gris lisible
+   sur les deux fonds, au lieu d'une opacité qui délavait la couleur héritée. */
+.wtf-tooltip .wtf-tooltip-muted {
+  color: var(--color-text-secondary) !important;
+}
+
+/* Range selector inputs (HTML, pas SVG) */
+input.highcharts-range-selector {
+  background-color: var(--color-surface);
+  color: var(--color-chart-text);
+  border: 1px solid var(--color-chart-input-border);
+  border-radius: 3px;
+  padding: 2px 6px;
+  font-family: roboto, inherit;
+  font-size: 11px;
+  outline: none;
+}
+
+/* <select> du dropdown (invisible, uniquement pour color-scheme) */
+.wtf-range-dropdown {
+  color-scheme: light;
+}
+
+/* ── Highcharts dark mode overrides ──
+   Highcharts injecte ses propres styles SVG hardcodés en clair.
+   On les réécrit ici pour coller aux tokens de surface/input de l'app. */
+[data-theme='dark'] {
+  .highcharts-background {
+    fill: var(--color-chart-bg);
+  }
+
+  .highcharts-plot-border {
+    stroke: var(--color-border);
+  }
+
+  .highcharts-range-input rect {
+    fill: var(--color-bg) !important;
+    stroke: var(--color-chart-input-border) !important;
+  }
+  .highcharts-range-input text {
+    fill: var(--color-chart-text) !important;
+  }
+
+  .highcharts-range-selector-group .highcharts-button rect {
+    fill: var(--color-surface) !important;
+    stroke: var(--color-border) !important;
+  }
+  .highcharts-range-selector-group .highcharts-button text {
+    fill: var(--color-chart-text) !important;
+  }
+  .highcharts-range-selector-group .highcharts-button:hover rect,
+  .highcharts-range-selector-group .highcharts-button-hover rect {
+    fill: var(--color-surface-hover) !important;
+    stroke: var(--color-border-hover) !important;
+  }
+
+  .highcharts-scrollbar-button {
+    fill: var(--color-surface) !important;
+    stroke: var(--color-border) !important;
+  }
+  .highcharts-scrollbar-track,
+  .highcharts-scrollbar-track-mask {
+    fill: var(--color-bg) !important;
+    stroke: var(--color-border) !important;
+  }
+  .highcharts-scrollbar-thumb {
+    fill: var(--color-surface-hover) !important;
+    stroke: var(--color-border) !important;
+  }
+
+  .highcharts-menu {
+    background: var(--color-surface) !important;
+    border-color: var(--color-border) !important;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4) !important;
+  }
+  .highcharts-menu-item {
+    color: var(--color-text) !important;
+  }
+  .highcharts-menu-item:hover {
+    background: var(--color-surface-hover) !important;
+  }
+}
+
+/* Range selector input + dropdown — sélecteurs PLATS
+   Chrome n'applique pas color-scheme via CSS nesting aux form controls. */
+[data-theme='dark'] input.highcharts-range-selector {
+  background-color: var(--color-surface);
+  color: var(--color-chart-text);
+  border-color: var(--color-border);
+}
+[data-theme='dark'] .wtf-range-dropdown {
+  color-scheme: dark;
+}
+
+/* Highcharts title (useHTML: true) — force la largeur pleine pour que
+   le divider flex-grow à droite du titre puisse s'étendre. */
+.highcharts-title,
+.highcharts-title > span {
+  width: calc(100% - 20px) !important;
+}
+
+/* Fond derrière les contrôles overlay des graphs (Type, Fenêtre, Annualiser…)
+   pour masquer la ligne dégradée du titre qui passe derrière. */
+.absolute.top-0.z-\[3000\] {
+  background-color: var(--color-chart-bg);
+  padding-inline: 8px;
+  border-radius: 4px;
+}
+
+/* ============================================================================
+   4. LOGO — brand dual-render + theme switching
+   ----------------------------------------------------------------------------
+   Default: light variant. Dark rules hide it in dark scopes; the light rules
+   come after so that a nested [data-theme='light'] (e.g. A4 surface during
+   print preview) restores the light logo even when html is data-theme='dark'.
+   ========================================================================== */
+
+.brand-logo-light {
+  display: block;
+}
+.brand-logo-dark {
+  display: none;
+}
+[data-theme='dark'] .brand-logo-light {
+  display: none;
+}
+[data-theme='dark'] .brand-logo-dark {
+  display: block;
+}
+[data-theme='light'] .brand-logo-light {
+  display: block;
+}
+[data-theme='light'] .brand-logo-dark {
+  display: none;
+}
+
+/* ============================================================================
+   5. TYPOGRAPHY — fluid sizes, eyebrows, micro-action
+   ========================================================================== */
+
+@layer utilities {
+  /* ── Tokens de police des tableaux d'analyse ──
+     Source de vérité UNIQUE pour la taille de police du contenu tabulaire.
+     Chaque token est "scale-aware" : sa taille est multipliée par --tbl-fz,
+     piloté par le slider "taille de police" (GraphStyleProvider, défaut 11px ⇒ 1).
+     Les valeurs reprennent à l'identique les anciennes classes => aucun
+     changement visuel par défaut. À terme : étendre cette logique au reste de
+     l'app (design system typographique global). */
+  .tbl-micro {
+    font-size: calc(var(--font-size-fluid-4xs) * var(--tbl-fz));
+    line-height: 1.3;
+  }
+  .tbl-sub {
+    font-size: calc(var(--font-size-fluid-3xs) * var(--tbl-fz));
+    line-height: 1.35;
+  }
+  .tbl-head {
+    font-size: calc(var(--font-size-fluid-2xs) * var(--tbl-fz));
+    line-height: 1.45;
+  }
+  .tbl-lg {
+    font-size: calc(var(--font-size-fluid-xs) * var(--tbl-fz));
+    line-height: 1.45;
+  }
+  .tbl-row {
+    font-size: calc(0.75rem * var(--tbl-fz));
+    line-height: 1.333;
+  }
+  .tbl-bench {
+    font-size: calc(0.8rem * var(--tbl-fz));
+    line-height: 1.333;
+  }
+  .text-fluid-3xs {
+    font-size: var(--font-size-fluid-3xs);
+    line-height: 1.35;
+  }
+  .text-fluid-2xs {
+    font-size: var(--font-size-fluid-2xs);
+    line-height: 1.45;
+  }
+  .text-fluid-xs {
+    font-size: var(--font-size-fluid-xs);
+    line-height: 1.45;
+  }
+  .text-fluid-sm {
+    font-size: var(--font-size-fluid-sm);
+    line-height: 1.5;
+  }
+  .text-fluid-md {
+    font-size: var(--font-size-fluid-md);
+    line-height: 1.5;
+  }
+  .text-fluid-lg {
+    font-size: var(--font-size-fluid-lg);
+    line-height: 1.35;
+  }
+  .text-fluid-xl {
+    font-size: var(--font-size-fluid-xl);
+    line-height: 1.25;
+  }
+  .text-fluid-2xl {
+    font-size: var(--font-size-fluid-2xl);
+    line-height: 1.2;
+  }
+  .text-fluid-3xl {
+    font-size: var(--font-size-fluid-3xl);
+    line-height: 1.1;
+  }
+  .text-fluid-4xl {
+    font-size: var(--font-size-fluid-4xl);
+    line-height: 1.1;
+  }
+  .text-fluid-5xl {
+    font-size: var(--font-size-fluid-5xl);
+    line-height: 1.1;
+  }
+  .text-fluid-6xl {
+    font-size: var(--font-size-fluid-6xl);
+    line-height: 1.1;
+  }
+  .text-fluid-7xl {
+    font-size: var(--font-size-fluid-7xl);
+    line-height: 1.1;
+  }
+  .text-fluid-8xl {
+    font-size: var(--font-size-fluid-8xl);
+    line-height: 1.1;
+  }
+  .text-fluid-9xl {
+    font-size: var(--font-size-fluid-9xl);
+    line-height: 1.1;
+  }
+}
+
+/* ── Typographic eyebrow: small-caps + tracking wide for section labels ── */
+.eyebrow {
+  font-size: var(--font-size-fluid-3xs);
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+  color: var(--label-fg, var(--color-text-muted));
+  font-weight: 500;
+}
+
+.eyebrow-content {
+  font-size: var(--font-size-fluid-3xs);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--title-fg, var(--color-text));
+  font-weight: 500;
+}
+
+.eyebrow-graph-title {
+  font-size: var(--font-size-fluid-2xs);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--color-text);
+  font-weight: 500;
+}
+
+.eyebrow-light {
+  font-size: var(--font-size-fluid-3xs);
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+/* ── Micro-action: small-caps uppercase text buttons (save, clear, invert…) ── */
+.micro-action {
+  font-size: var(--font-size-fluid-3xs);
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  font-weight: 500;
+  transition: color 150ms ease;
+  cursor: pointer;
+}
+.micro-action:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* ============================================================================
+   6. FORMS — inputs, surfaces, pills, alerts
+   ========================================================================== */
+
+/* ── Form input: unified surface that differentiates from parent bg-surface ──
+
+   Taille, marges et rayon passent par les variables `--field-*` plutôt que par
+   des valeurs en dur : un conteneur peut ainsi re-régler la métrique de TOUS
+   ses champs d'un coup (voir `.analysis-sidebar`). Les `var(…, défaut)`
+   reprennent à l'identique les anciennes valeurs — hors d'un tel conteneur,
+   rien ne change. */
+.form-input {
+  background-color: var(--color-bg);
+  color: var(--field-fg, var(--color-text));
+  border: 1px solid var(--color-border);
+  border-radius: var(--field-radius, 6px);
+  padding: var(--field-pad-y, 0.375rem) var(--field-pad-x, 0.625rem);
+  font-size: var(--field-fz, var(--font-size-fluid-xs));
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease;
+  outline: none;
+}
+.form-input::placeholder {
+  color: var(--color-text-muted);
+}
+.form-input:hover:not(:disabled) {
+  border-color: var(--color-border-hover);
+}
+.form-input:focus-visible {
+  border-color: var(--color-accent-blue);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent-blue) 18%, transparent);
+}
+.form-input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ── Recettes de contrôle : la métrique, SANS fond ni bordure ──
+
+   Pour tout ce que `.form-input` ne peut pas habiller : boutons Headless UI,
+   champs à `input-gradient-border` (qui pose lui-même fond et bordure, et que
+   `.form-input` masquerait), segments de `ToggleGroup`, lignes de liste
+   déroulante. Ces classes ne portent que la métrique, elles se composent donc
+   avec n'importe quel habillage.
+
+   Toutes lisent les mêmes variables. Elles ne se distinguent que par leur
+   valeur de REPLI, qui reprend à l'identique la taille en dur qu'elles
+   remplacent — hors d'un conteneur qui définit `--field-*`, rien ne change
+   nulle part. Dans une barre latérale d'analyse, `--field-fz` les écrase
+   toutes et elles se rejoignent : c'est ce qui aligne la colonne d'un coup.
+
+     classe         remplaçait              hors contexte    en sidebar
+     ui-field-sm    px-2.5 py-1 text-xs     12 px            --field-fz
+     ui-field-md    px-3.5 py-1.5 text-sm   14 px            --field-fz
+     ui-option      px-3 py-2 text-sm       14 px            --field-fz
+     ui-chip        p-3 text-xs             12 px            --field-fz
+     ui-fz-sm       text-sm                 14 px            --field-fz
+     ui-fz-xs       text-xs                 12 px            --field-fz
+     ui-meta        text-[10px]             10 px            --meta-fz
+
+   Pas de `border-radius` ici, à dessein : ces règles sont déclarées après
+   `@tailwind utilities`, elles l'emporteraient donc sur un `rounded-*` posé au
+   site d'appel — or les segments d'un `ToggleGroup`, eux, doivent rester à
+   angles droits. Le rayon reste à la charge de qui dessine la bordure. Même
+   raison de se méfier du `padding` : partout où l'on applique une recette qui
+   en pose, il faut retirer les `px-*` / `py-*` concurrents, qui ne
+   s'appliqueraient plus.
+
+   Ces règles sont volontairement déclarées APRÈS `.form-input` : écrire
+   `class="form-input ui-field-sm"` donne alors l'habillage complet du champ
+   (fond, bordure, rayon, états) à la métrique du cran `sm`. C'est ce qui
+   permet au champ de date et au sélecteur d'événements d'être exactement le
+   même objet que les autres champs sans recopier leur habillage. */
+
+/* Champs : les deux crans `sm` / `md` hérités du kit. */
+.ui-field-sm {
+  font-size: var(--field-fz, 0.75rem);
+  padding: var(--field-pad-y, 0.25rem) var(--field-pad-x, 0.625rem);
+}
+.ui-field-md {
+  font-size: var(--field-fz, 0.875rem);
+  padding: var(--field-pad-y, 0.375rem) var(--field-pad-x, 0.75rem);
+}
+
+/* Ligne d'un panneau de résultats. Repli calé sur la recherche plein écran de
+   l'accueil, qu'on ne veut pas resserrer. */
+.ui-option {
+  font-size: var(--field-fz, 0.875rem);
+  padding: var(--field-pad-y, 0.5rem) var(--field-pad-x, 0.75rem);
+}
+
+/* Pastille de sélection (`SelectedFundChip`) : plus aérée qu'un champ, elle
+   affiche un choix fait plutôt qu'elle n'en attend un. Elle suit néanmoins les
+   mêmes variables, pour se resserrer avec ses voisins en barre latérale. Elle
+   sert aussi en barre de sélection et dans l'éditeur de portefeuilles, où le
+   repli garde son aspect actuel. */
+.ui-chip {
+  font-size: var(--field-fz, 0.75rem);
+  padding: var(--field-pad-y, 0.75rem) var(--field-pad-x, 0.75rem);
+}
+
+/* Taille seule, pour le texte qui n'est pas dans une boîte : libellé posé à
+   côté d'un champ, nom dans une liste, message d'état. */
+.ui-fz-sm {
+  font-size: var(--field-fz, 0.875rem);
+}
+.ui-fz-xs {
+  font-size: var(--field-fz, 0.75rem);
+}
+/* Texte secondaire : ISIN sous un nom de fonds, aide, compteur. */
+.ui-meta {
+  font-size: var(--meta-fz, 0.625rem);
+}
+
+/* ── Rôles de couleur de texte ──
+
+   Même mécanique que les tailles : une variable par rôle, un repli qui
+   reproduit la couleur d'origine. Deux rôles suffisent, plus l'accent —
+   l'encre pour ce que l'utilisateur a choisi ou doit lire, le gris pour ce qui
+   annote. Les dégradés d'opacité (`text-content/70`, `/60`, `/50`, `/40`) et
+   l'alias `content-light` qu'ils remplacent ne disaient rien de plus : ils
+   fabriquaient juste une teinte de plus à chaque site d'appel. */
+.ui-fg {
+  color: var(--field-fg, var(--color-text));
+}
+.ui-fg-muted {
+  color: var(--label-fg, var(--color-text-secondary));
+}
+
+/* ── Form surface: bordered container slightly darker than parent card ── */
+.form-surface {
+  background-color: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+}
+
+/* ── Pill-action: bordered mini button, uppercase tracking ── */
+.pill-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem 0.55rem;
+  font-size: var(--font-size-fluid-3xs);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-weight: 500;
+  border: 1px solid var(--color-border);
+  border-radius: 3px;
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  transition:
+    border-color 150ms ease,
+    color 150ms ease,
+    background-color 150ms ease;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.pill-action:hover:not(:disabled) {
+  border-color: var(--color-border-hover);
+  color: var(--color-text);
+}
+.pill-action:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.pill-action[data-variant='primary']:hover:not(:disabled) {
+  border-color: var(--color-accent-blue);
+  color: var(--color-accent-blue);
+}
+.pill-action[data-variant='danger']:hover:not(:disabled) {
+  border-color: var(--color-error);
+  color: var(--color-error);
+}
+
+/* ── Alert banners (form feedback, error/success/warning) ── */
+.alert {
+  padding: 0.75rem 1rem;
+  border-radius: 6px;
+  border: 1px solid;
+  font-size: var(--font-size-fluid-xs);
+}
+.alert-success {
+  background-color: var(--color-success-bg);
+  border-color: var(--color-success-border);
+  color: var(--color-success);
+}
+.alert-error {
+  background-color: var(--color-error-bg);
+  border-color: var(--color-error-border);
+  color: var(--color-error);
+}
+.alert-warning {
+  background-color: var(--color-warning-bg);
+  border-color: var(--color-warning-border);
+  color: var(--color-warning);
+}
+
+/* ============================================================================
+   7. INDICATORS — perf +/-, live, destructive
+   ========================================================================== */
+
+.indicator-positive {
+  color: var(--color-success);
+}
+.indicator-negative {
+  color: var(--color-error);
+}
+.indicator-neutral {
+  color: var(--color-text-secondary);
+}
+.indicator-positive-bg {
+  background-color: var(--color-success-bg);
+}
+.indicator-negative-bg {
+  background-color: var(--color-error-bg);
+}
+
+/* ── Live indicator: pastille verte avec halo (sélection active, status live) ── */
+.live-indicator {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 9999px;
+  background-color: var(--color-success);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--color-success) 50%, transparent);
+}
+
+/* ── Action destructive: variant boutons danger (ghost + outlined) ── */
+.action-destructive {
+  color: var(--color-error);
+  background: transparent;
+  border: 1px solid var(--color-error-border);
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+.action-destructive:hover:not(:disabled) {
+  background-color: var(--color-error-bg);
+  border-color: var(--color-error);
+}
+.action-destructive:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* ============================================================================
+   8. GRADIENTS — brand identity gradients
+   ========================================================================== */
+
+/* ── Background gradients (subtle washes) ── */
+.bg-gradient-3-colors {
+  background: linear-gradient(
+    to bottom right,
+    color-mix(in srgb, var(--color-primary) 6%, transparent),
+    color-mix(in srgb, var(--color-primary) 8%, transparent) 50%,
+    color-mix(in srgb, var(--color-primary) 6%, transparent)
+  );
+}
+
+.bg-main-gradient {
+  background: linear-gradient(
+    to bottom right,
+    color-mix(in srgb, var(--color-primary-light) 6%, transparent),
+    color-mix(in srgb, var(--color-primary-light) 16%, transparent) 50%,
+    color-mix(in srgb, var(--color-primary-light) 6%, transparent)
+  );
+}
+
+.nav-bg {
+  background: linear-gradient(
+    to bottom right,
+    color-mix(in srgb, var(--color-surface) 30%, transparent),
+    color-mix(in srgb, var(--color-surface) 60%, transparent) 50%,
+    color-mix(in srgb, var(--color-surface) 30%, transparent)
+  );
+}
+
+/* ── Logo hover sweep ── */
+.logo-gradient-hover {
+  background: linear-gradient(
+    to right,
+    var(--color-accent-blue) 0%,
+    var(--color-accent-green) 45%,
+    var(--color-text) 50%,
+    var(--color-text) 100%
+  );
+  background-size: 220% 100%;
+  background-position: 100% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  transition: background-position 0.5s ease;
+}
+.logo-gradient-hover:hover,
+.group:hover .logo-gradient-hover-on-group {
+  background-position: 0% 0;
+}
+
+/* Loading overlay: logo shimmer sweep */
+.logo-shimmer-animate {
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--color-text) 15%, transparent) 0%,
+    color-mix(in srgb, var(--color-text) 15%, transparent) 20%,
+    var(--color-accent-blue) 35%,
+    var(--color-accent-green) 50%,
+    color-mix(in srgb, var(--color-text) 15%, transparent) 65%,
+    color-mix(in srgb, var(--color-text) 15%, transparent) 100%
+  );
+  background-size: 300% 100%;
+  background-position: 100% 0;
+  animation: logo-shimmer 1.5s linear infinite;
+  opacity: 0.8;
+}
+
+@keyframes logo-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: 0% 0;
+  }
+}
+
+/* Same shimmer sweep, but clipped to glyphs instead of the element box */
+.text-shimmer-animate {
+  background-image:
+    linear-gradient(
+      to right,
+      transparent 0%,
+      transparent 25%,
+      color-mix(in srgb, var(--color-accent-blue) 50%, transparent) 40%,
+      color-mix(in srgb, var(--color-accent-green) 50%, transparent) 50%,
+      transparent 65%,
+      transparent 100%
+    ),
+    linear-gradient(#fff, #fff);
+  background-size:
+    300% 100%,
+    100% 100%;
+  background-position:
+    100% 0,
+    0 0;
+  background-repeat: no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  animation: text-shimmer-sweep 3s linear infinite;
+}
+
+@keyframes text-shimmer-sweep {
+  0% {
+    background-position:
+      100% 0,
+      0 0;
+  }
+  100% {
+    background-position:
+      0% 0,
+      0 0;
+  }
+}
+
+/* ── Gradient borders (button hovers, input focus) ── */
+.gradient-border {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    to right,
+    var(--color-accent-blue) 0%,
+    var(--color-accent-green) 45%,
+    transparent 50%,
+    transparent 100%
+  );
+}
+
+.analysis-button-border {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(var(--color-surface, #fff), var(--color-surface, #fff)) padding-box,
+    linear-gradient(
+        to right,
+        var(--color-accent-blue) 0%,
+        var(--color-accent-green) 45%,
+        var(--color-bleu, #1e69aa) 50%,
+        var(--color-bleu, #1e69aa) 100%
+      )
+      border-box;
+  background-size:
+    100% 100%,
+    220% 100%;
+  background-position:
+    0 0,
+    100% 0;
+  transition: background-position 0.5s ease;
+}
+.analysis-button-border:hover {
+  background-position:
+    0 0,
+    0% 0;
+}
+
+.gradient-border-hover {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(var(--color-surface, #fff), var(--color-surface, #fff)) padding-box,
+    linear-gradient(
+        to right,
+        var(--color-accent-blue) 0%,
+        var(--color-accent-green) 45%,
+        var(--color-gris, #1e69aa) 50%,
+        var(--color-gris, #1e69aa) 100%
+      )
+      border-box;
+  background-size:
+    100% 100%,
+    220% 100%;
+  background-position:
+    0 0,
+    100% 0;
+  transition: background-position 0.5s ease;
+}
+.gradient-border-hover:hover {
+  background-position:
+    0 0,
+    0% 0;
+}
+
+.gradient-grey-border-hover {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(var(--color-surface, #fff), var(--color-surface, #fff)) padding-box,
+    linear-gradient(
+        to right,
+        var(--color-accent-blue) 0%,
+        var(--color-accent-green) 45%,
+        var(--color-gris, #dadada) 50%,
+        var(--color-gris, #dadada) 100%
+      )
+      border-box;
+  background-size:
+    100% 100%,
+    220% 100%;
+  background-position:
+    0 0,
+    100% 0;
+  transition: background-position 0.5s ease;
+}
+.gradient-grey-border-hover:hover {
+  background-position:
+    0 0,
+    0% 0;
+}
+
+.gradient-border-hover-2 {
+  border: 2px solid transparent;
+  background:
+    linear-gradient(var(--color-surface, #fff), var(--color-surface, #fff)) padding-box,
+    linear-gradient(
+        to right,
+        var(--color-accent-blue) 0%,
+        var(--color-accent-green) 45%,
+        var(--color-bleu, #1e69aa) 50%,
+        var(--color-bleu, #1e69aa) 100%
+      )
+      border-box;
+  background-size:
+    100% 100%,
+    220% 100%;
+  background-position:
+    0 0,
+    100% 0;
+  transition: background-position 0.5s ease;
+}
+.gradient-border-hover-2:hover {
+  background-position:
+    0 0,
+    0% 0;
+}
+
+.input-gradient-border {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(var(--color-bg), var(--color-bg)) padding-box,
+    linear-gradient(
+        to right,
+        var(--color-accent-blue) 0%,
+        var(--color-accent-green) 45%,
+        var(--color-border, #dddddd) 50%,
+        var(--color-border, #dddddd) 100%
+      )
+      border-box;
+  background-size:
+    100% 100%,
+    220% 100%;
+  background-position:
+    0 0,
+    100% 0;
+  transition: background-position 0.5s ease;
+}
+.input-gradient-border:hover {
+  background:
+    linear-gradient(var(--color-bg), var(--color-bg)) padding-box,
+    linear-gradient(
+        to right,
+        var(--color-accent-blue) 0%,
+        var(--color-accent-green) 45%,
+        var(--color-border-hover, #94a3b8) 50%,
+        var(--color-border-hover, #94a3b8) 100%
+      )
+      border-box;
+  background-size:
+    100% 100%,
+    220% 100%;
+  background-position:
+    0 0,
+    100% 0;
+}
+.input-gradient-border:focus {
+  background-position:
+    0 0,
+    0% 0;
+}
+
+/* ── Hairline gradients (header underlines, section dividers) ── */
+.hairline-gradient {
+  background: linear-gradient(
+    to right,
+    var(--color-accent-blue) 0%,
+    var(--color-accent-green) 50%,
+    transparent 100%
+  );
+}
+
+.hairline-gradient-centered {
+  background: linear-gradient(
+    to right,
+    transparent 0%,
+    var(--color-accent-blue) 25%,
+    var(--color-accent-green) 50%,
+    var(--color-accent-blue) 75%,
+    transparent 100%
+  );
+}
+
+.hairline-gradient-reverse {
+  background: linear-gradient(
+    to right,
+    transparent 0%,
+    var(--color-accent-green) 50%,
+    var(--color-accent-blue) 100%
+  );
+}
+
+/* ── Vertical rail gradient (sidebar accent, section indicator) ── */
+.rail-gradient {
+  background: linear-gradient(
+    to bottom,
+    var(--color-accent-blue) 0%,
+    var(--color-accent-green) 100%
+  );
+}
+
+.rail-accent {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: linear-gradient(
+    to bottom,
+    var(--color-accent-blue) 0%,
+    var(--color-accent-green) 100%
+  );
+  pointer-events: none;
+}
+
+/* ── Side gradients (hero, decorative panels) ── */
+.side-gradient {
+  background: linear-gradient(
+    to bottom,
+    var(--color-accent-deep),
+    var(--color-accent-deep) 50%,
+    var(--color-accent-gold)
+  );
+}
+
+.side-gradient-2 {
+  background: linear-gradient(
+    to bottom,
+    var(--color-accent-deep),
+    var(--color-accent-blue) 50%,
+    var(--color-accent-green)
+  );
+}
+
+.side-gradient-reverse {
+  background: linear-gradient(
+    to bottom,
+    var(--color-accent-gold),
+    var(--color-accent-deep) 50%,
+    var(--color-accent-deep)
+  );
+}
+
+.side-gradient-2-reverse {
+  background: linear-gradient(
+    to bottom,
+    var(--color-accent-green),
+    var(--color-accent-blue) 50%,
+    var(--color-accent-deep)
+  );
+}
+
+/* ── Analysis link: icon + label, hover reveals hairline gradient underline ── */
+.analysis-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0.35rem;
+  font-size: var(--font-size-fluid-2xs);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 500;
+  color: color-mix(in srgb, var(--color-text) 70%, transparent);
+  white-space: nowrap;
+  transition: color 200ms ease;
+  cursor: pointer;
+}
+.analysis-link:hover {
+  color: var(--color-accent-blue);
+}
+.analysis-link::after {
+  content: '';
+  position: absolute;
+  left: 0.35rem;
+  right: 0.35rem;
+  bottom: 0.2rem;
+  height: 1px;
+  background: linear-gradient(
+    to right,
+    var(--color-accent-blue) 0%,
+    var(--color-accent-green) 100%
+  );
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 250ms ease;
+}
+.analysis-link:hover::after {
+  transform: scaleX(1);
+}
+
+/* ── Text link (auth pages, inline navigation) ── */
+.text-link {
+  color: var(--color-accent-blue);
+  font-weight: 500;
+  transition: color 150ms ease;
+}
+.text-link:hover {
+  color: color-mix(in srgb, var(--color-accent-blue) 80%, var(--color-text));
+}
+
+/* ============================================================================
+   9. SHADOWS & EFFECTS
+   ========================================================================== */
+
+.bg-transparent-blur {
+  background: var(--color-overlay);
+  backdrop-filter: blur(10px);
+}
+
+.modal-backdrop {
+  background-color: var(--color-modal-backdrop);
+}
+
+.chart-tooltip-shadow {
+  box-shadow: var(--shadow-chart-tooltip);
+}
+.chart-tooltip-shadow-hover {
+  box-shadow: var(--shadow-chart-tooltip-hover);
+}
+.input-soft-shadow {
+  box-shadow: var(--shadow-input-soft);
+}
+.table-sticky-shadow {
+  box-shadow: var(--shadow-table-sticky);
+}
+
+/* ── Range slider thumbs (graphs windows, scatter zoom) ── */
+.slider-primary::-webkit-slider-thumb {
+  appearance: none;
+  height: 16px;
+  width: 16px;
+  border-radius: 50%;
+  background: var(--color-primary-dark);
+  cursor: pointer;
+  border: 2px solid var(--color-surface);
+  box-shadow: var(--shadow-chart-tooltip);
+}
+.slider-primary::-webkit-slider-thumb:hover {
+  background: var(--color-primary);
+  box-shadow: var(--shadow-chart-tooltip-hover);
+}
+.slider-primary::-moz-range-thumb {
+  height: 16px;
+  width: 16px;
+  border-radius: 50%;
+  background: var(--color-primary-dark);
+  cursor: pointer;
+  border: 2px solid var(--color-surface);
+  box-shadow: var(--shadow-input-soft);
+}
+.slider-primary::-moz-range-thumb:hover {
+  background: var(--color-primary);
+  box-shadow: var(--shadow-chart-tooltip-hover);
+}
+
+/* ── Multi-range thumb (bucket boundaries on graphs) ── */
+.multi-range-thumb {
+  pointer-events: none;
+}
+.multi-range-thumb::-webkit-slider-thumb {
+  pointer-events: auto;
+  appearance: none;
+  height: 20px;
+  width: 20px;
+  border-radius: 50%;
+  background: var(--color-primary-dark);
+  cursor: grab;
+  border: 2px solid var(--color-surface);
+  box-shadow: var(--shadow-chart-tooltip);
+  position: relative;
+}
+.multi-range-thumb::-webkit-slider-thumb:hover {
+  background: var(--color-primary);
+  box-shadow: var(--shadow-chart-tooltip-hover);
+}
+.multi-range-thumb::-webkit-slider-thumb:active {
+  cursor: grabbing;
+  background: var(--color-primary);
+}
+.multi-range-thumb::-moz-range-thumb {
+  pointer-events: auto;
+  height: 20px;
+  width: 20px;
+  border-radius: 50%;
+  background: var(--color-primary-dark);
+  cursor: grab;
+  border: 2px solid var(--color-surface);
+  box-shadow: var(--shadow-chart-tooltip);
+}
+.multi-range-thumb::-moz-range-thumb:hover {
+  background: var(--color-primary);
+  box-shadow: var(--shadow-chart-tooltip-hover);
+}
+.multi-range-thumb::-webkit-slider-runnable-track {
+  background: transparent;
+  height: 10px;
+}
+.multi-range-thumb::-moz-range-track {
+  background: transparent;
+  height: 10px;
+}
+
+/* ============================================================================
+  10. SCROLLBARS
+   ========================================================================== */
+
+:root {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-scrollbar-thumb) var(--color-scrollbar-track);
+}
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background-color: var(--color-scrollbar-thumb);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--color-scrollbar-thumb-hover);
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Hide scrollbars but preserve scrollability */
+.no-scrollbar {
+  -ms-overflow-style: none; /* IE and Edge */
+  scrollbar-width: none; /* Firefox */
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none; /* Chrome, Safari, Opera */
+}
+
+/* ============================================================================
+  11. LAYOUT — navbar spacing, allotment gutter
+   ========================================================================== */
+
+.navbar-spacing {
+  padding-top: var(--navbar-height);
+}
+
+.h-screen-minus-navbar-spacing {
+  height: calc(100vh - var(--navbar-height));
+}
+
+.allotment-gutter {
+  background-color: var(--color-border);
+  width: 6px;
+  cursor: col-resize;
+  transition: background-color 0.2s ease;
+}
+.allotment-gutter:hover {
+  background-color: var(--color-border-hover);
+}
+
+/* ============================================================================
+  12. ANIMATIONS — tier transition popover, market trends progress
+   ========================================================================== */
+
+@keyframes tier-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.tier-capability-row {
+  opacity: 0;
+  animation: tier-row-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes tier-badge-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.tier-badge-pop {
+  animation: tier-badge-pop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes tier-badge-shine {
+  0% {
+    background-position: -120% 0;
+  }
+  100% {
+    background-position: 220% 0;
+  }
+}
+
+.tier-badge-shine {
+  position: relative;
+  overflow: hidden;
+}
+
+.tier-badge-shine::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.45) 50%,
+    transparent 70%
+  );
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  animation: tier-badge-shine 1.4s ease-in-out 0.5s both;
+  pointer-events: none;
+}
+
+@keyframes market-trends-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* ============================================================================
+  13. PRINT — A4 surfaces, hide app chrome
+   ========================================================================== */
+
+@media print {
+  @page {
+    size: A4;
+    margin: 15mm;
+  }
+
+  html,
+  body {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    background: #ffffff !important;
+  }
+
+  /* Global print scale (Chromium) to avoid clipping while preserving page breaks */
+  html {
+    zoom: var(--a4-print-scale, 0.775);
+  }
+
+  /* Remove top spacing added for navbar */
+  .navbar-spacing {
+    padding-top: 0 !important;
+  }
+
+  /* Hide navigation, overlays, and any explicit no-print elements */
+  nav,
+  .no-print,
+  .Toastify,
+  [data-testid='toast-container'] {
+    display: none !important;
+  }
+
+  /* A4 surface sizing on print */
+  body.analysis-printing {
+    width: var(--a4-print-width, 1024px) !important;
+    margin: 0 auto !important;
+  }
+
+  body.analysis-printing #__next > *:not(.analysis-print) {
+    display: none !important;
+  }
+
+  body.analysis-printing .analysis-print {
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    background: transparent !important;
+  }
+
+  /* Padding à zéro sur les quatre côtés : les pages d'analyse posent un
+     padding horizontal (`p-[8rem]`, `pr-[22rem] pl-[2rem]` panneau IA ouvert)
+     qui décalerait la feuille — de largeur fixe — hors de la page. */
+  body.analysis-printing .print-root {
+    width: 100% !important;
+    padding: 0 !important;
+  }
+
+  /* Un fond posé en ::before ne serait pas effacé par le `background: transparent` ci-dessus. */
+  body.analysis-printing .analysis-print::before {
+    display: none !important;
+  }
+
+  .a4-surface {
+    width: var(--a4-print-width, 1024px) !important;
+    height: var(--a4-print-height, 1448px) !important;
+    margin: 0 auto !important;
+    box-shadow: none !important;
+    border: none !important;
+    page-break-after: always;
+    break-after: page;
+    page-break-inside: avoid !important;
+    break-inside: avoid-page !important;
+    display: flex !important;
+    position: relative !important;
+    background: #ffffff !important;
+    overflow: hidden !important;
+  }
+  .a4-surface + .a4-surface {
+    page-break-before: always;
+    break-before: page;
+  }
+  .a4-surface:last-child {
+    page-break-after: auto;
+  }
+
+  /* Feuilles du « Résumé Marchés » : 16:9 PowerPoint (13,333 × 7,5 in).
+     Page CSS nommée : seules les surfaces qui la réclament basculent, les
+     pages d'analyse existantes restent en A4 portrait. Mêmes dimensions que
+     `widgets/market-report/model/sheetFormat.ts`. */
+  @page landscape {
+    size: 338.667mm 190.5mm;
+    margin: 0;
+  }
+  .a4-surface--landscape {
+    page: landscape;
+  }
+
+  /* Zoom de lecture et décalage du Résumé Marchés : ils restent appliqués à
+     l'écran pendant l'impression (sinon les feuilles se recentraient sous la
+     boîte d'impression), et sont neutralisés ici, sur le papier. L'espacement
+     entre feuilles tombe aussi : une feuille fait EXACTEMENT la hauteur de sa
+     page, 24 px de plus la feraient déborder sur la suivante. */
+  .mr-sheet-shift {
+    transform: none !important;
+  }
+  .mr-sheet-zoom {
+    zoom: 1 !important;
+    display: block !important;
+    gap: 0 !important;
+  }
+
+  /* Ce que le mode « capture » faisait par re-rendu, l'impression navigateur
+     du Résumé Marchés le fait ici (`formatOnPrint: false`) : le bandeau de
+     commentaire s'imprime en texte, sans placeholder, et sans encart s'il est
+     vide ; aucune infobulle ni état de survol de graphe. */
+  .mr-comment textarea::placeholder {
+    color: transparent !important;
+  }
+  .mr-comment[data-empty='true'] {
+    background: transparent !important;
+    border-left-color: transparent !important;
+  }
+  .a4-surface .highcharts-tooltip,
+  .a4-surface .highcharts-halo {
+    display: none !important;
+  }
+
+  /* Fond de l'application (layout racine) : rien ne le neutralisait, et
+     `print-color-adjust: exact` l'imprime — la bande sombre visible sous une
+     feuille qui ne couvrait plus toute la page. */
+  body.analysis-printing .bg-surface-bg {
+    background: transparent !important;
+  }
+
+  /* Relax the parent flex container during print to allow page breaks */
+  .print-root {
+    display: block !important;
+    overflow: visible !important;
+    gap: 0 !important;
+    align-items: initial !important;
+    justify-content: initial !important;
+  }
+
+  @supports not (zoom: 1) {
+    body.analysis-printing {
+      transform-origin: top center;
+      transform: scale(var(--a4-print-scale, 0.775));
+    }
+  }
+}
+
+/* `no-print` vaut aussi dans l'aperçu d'impression (à l'écran) et donc dans le
+   PDF capturé : une commande posée DANS une feuille A4 (ex. l'engrenage des
+   colonnes de `MetricsTable`) n'a rien à faire sur le document. `.a4-surface`
+   n'existe qu'en aperçu, la vue d'analyse normale n'est pas touchée. */
+.a4-surface .no-print {
+  display: none !important;
+}
+
+/* Un tableau ne défile jamais sur une feuille A4 : la capture PDF fige les
+   hauteurs en px, et le moindre écart de rendu dans le clone faisait apparaître
+   deux barres de défilement et tronquait les dernières lignes (Top drawdowns). */
+.a4-surface .tbl-scroll {
+  overflow: visible !important;
+}
+
+/* Mode présentation (`usePreviewZoom`, widgets/print-toolbar). Deux classes sur
+   le body : `presentation-mode` (partout, Résumé Marchés compris) masque la
+   barre latérale et la bulle IA ; `analysis-preview` (pages d'analyse, en
+   aperçu) agrandit les feuilles A4 pour occuper la place — par un `transform`,
+   qui agrandit l'image sans recomposer la page :
+   la feuille garde ses 1 024 px de mise en page, donc exactement les
+   proportions du PDF. La marge basse compense la hauteur ajoutée par l'échelle
+   (le transform ne la réserve pas dans le flux). */
+body.presentation-mode .analysis-sidebar,
+body.presentation-mode .ai-commentary-root {
+  display: none !important;
+}
+body.analysis-preview .print-root {
+  padding-left: 2rem !important;
+  padding-right: 2rem !important;
+}
+@media screen {
+  body.analysis-preview .a4-surface {
+    /* `max-width` est à garder : via `aspect-ratio`, il plafonne AUSSI la
+       hauteur à celle d'une page A4 (1 448 px). Sans lui, une feuille au
+       contenu un peu haut s'allongeait au-delà du format. */
+    width: 1024px;
+    max-width: 1024px;
+    transform: scale(var(--preview-zoom, 1));
+    transform-origin: top center;
+    margin-bottom: calc((var(--preview-zoom, 1) - 1) * 1024px * 297 / 210);
+  }
+}
+/* Capture PDF : la feuille est capturée à son échelle réelle. */
+body.a4-pdf-capture.analysis-preview .a4-surface {
+  transform: none !important;
+  margin-bottom: 0 !important;
+}
+
+/* Bouton plein écran des graphes (widgets/analysis/model/chartInteractions.ts),
+   posé dans le conteneur Highcharts : discret, révélé au survol — y compris
+   en aperçu / mode présentation —, jamais dans le PDF ni sur le papier. En
+   plein écran il reste affiché : c'est le moyen d'en sortir. En BAS à droite : le coin haut est déjà pris par
+   le ☰ d'export et par les contrôles HTML superposés (sélecteur « Type »…),
+   qui recouvraient le bouton et interceptaient le clic. */
+.chart-fs-btn {
+  position: absolute;
+  bottom: 6px;
+  right: 8px;
+  z-index: 5;
+  width: 24px;
+  height: 24px;
+  padding: 4px;
+  border-radius: 6px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity 150ms ease;
+}
+.highcharts-container:hover .chart-fs-btn,
+:has(> [data-highcharts-chart]):not(:has(> [data-highcharts-chart] ~ [data-highcharts-chart])):hover .chart-fs-btn,
+.chart-fs-host:hover .chart-fs-btn,
+.chart-fs-btn:focus-visible,
+:fullscreen .chart-fs-btn {
+  opacity: 0.85;
+}
+.chart-fs-btn:hover {
+  color: var(--color-text);
+  border-color: var(--color-border-hover);
+}
+.chart-fs-btn svg {
+  width: 100%;
+  height: 100%;
+}
+.chart-fs-btn .chart-fs-collapse,
+:fullscreen .chart-fs-btn .chart-fs-expand {
+  display: none;
+}
+:fullscreen .chart-fs-btn .chart-fs-collapse {
+  display: block;
+}
+body.a4-pdf-capture .chart-fs-btn {
+  display: none !important;
+}
+@media print {
+  .chart-fs-btn {
+    display: none !important;
+  }
+}
+/* Paramètres de graphe au survol : les contrôles de la ligne du titre marqués
+   `chart-param` (type, fenêtre, annualisation, engrenage de réglages…) restent
+   en place mais invisibles tant que leur conteneur — qui englobe le graphe —
+   n'est pas survolé. Le sélecteur de période et les dates restent toujours
+   affichés, comme les libellés fixes (« Fenêtre : 1A ») des graphes sans
+   contrôles. `focus-within` garde les contrôles visibles pendant un choix de
+   liste, même si la souris sort du graphe. */
+.chart-param {
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+:has(> .chart-param):hover > .chart-param,
+:has(> .chart-param):focus-within > .chart-param {
+  opacity: 1;
+}
+/* Bouton d'export maison, IDENTIQUE sur les graphes (`chartInteractions`, à
+   la place de celui de Highcharts) et les tableaux (`TableInteractionsHost`) :
+   même rond de 24 px, même flèche (`shared/lib/exportArrow`), mêmes couleurs,
+   même menu. Seul le positionnement diffère (classes ci-dessous). */
+.export-btn {
+  width: 24px;
+  height: 24px;
+  padding: 5px;
+  border-radius: 9999px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+.export-btn:hover,
+.export-btn:focus-visible {
+  color: var(--color-text);
+  border-color: var(--color-border-hover);
+}
+.export-btn svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* Graphe : posé dans le conteneur Highcharts, coin haut droit de la zone utile,
+   visible au seul survol. Zone de survol = le BLOC du graphe (l'élément qui
+   contient directement UN graphe Highcharts, via `:has`), pas la seule zone de
+   dessin : les contrôles posés par-dessus (« Type », liste de période
+   « YTD+1 ▾ ») en sont frères et faisaient sinon disparaître le bouton. */
+.chart-export-btn {
+  position: absolute;
+  z-index: 5;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.highcharts-container:hover .chart-export-btn,
+.highcharts-container:focus-within .chart-export-btn,
+:has(> [data-highcharts-chart]):not(:has(> [data-highcharts-chart] ~ [data-highcharts-chart])):hover .chart-export-btn,
+:has(> [data-highcharts-chart]):not(:has(> [data-highcharts-chart] ~ [data-highcharts-chart])):focus-within .chart-export-btn {
+  opacity: 1;
+}
+/* Tableau : posé en `fixed` au même endroit que celui des graphes — coin haut
+   droit, sur la ligne du titre (rendu en portail, hors des feuilles capturées
+   en PDF), et affiché au survol du tableau par `TableInteractionsHost`. */
+.table-export-btn {
+  position: fixed;
+  z-index: 40;
+}
+/* Ni en mode présentation / aperçu d'impression (`usePreviewZoom`), ni dans
+   une capture PDF, ni à l'impression : l'export n'a rien à faire à l'écran. */
+body.presentation-mode .export-btn,
+body.a4-pdf-capture .export-btn {
+  display: none !important;
+}
+@media print {
+  .export-btn {
+    display: none !important;
+  }
+}
+/* La carte d'un graphe en plein écran : fond de page et marges, le contenu
+   défile si la légende ou les contrôles l'exigent. */
+.chart-fs-card:fullscreen {
+  background: var(--color-surface);
+  padding: 24px 32px;
+  overflow: auto;
+}
+
+/* Capture PDF du Résumé Marchés (`useA4Print` pose `a4-pdf-capture` sur le
+   body le temps de la seule capture) : la feuille est capturée à son échelle
+   réelle, sans le zoom de lecture ni le décalage du navigateur de pages. */
+body.a4-pdf-capture .mr-sheet-shift {
+  transform: none !important;
+  transition: none !important;
+}
+body.a4-pdf-capture .mr-sheet-zoom {
+  zoom: 1 !important;
+}
+
+/* Aperçu d'impression paysage à l'écran : la feuille prend le ratio A4 couché.
+   L'aperçu est rendu dans le navigateur, il lui faut donc sa propre règle —
+   les règles de `@media print` ne s'y appliquent pas. */
+@media screen {
+  /* La feuille d'aperçu fait EXACTEMENT la taille d'une diapositive 16:9
+     PowerPoint (13,333 × 7,5 in), en millimètres — cf.
+     `widgets/market-report/model/sheetFormat.ts`, qui porte les mêmes valeurs. Une largeur en pixels obligerait à un facteur d'échelle à
+     l'impression (1400 px pour 297 mm → 0,80), qui rétrécirait toutes les
+     tailles exprimées en points : un corps 7pt sortirait à 5,6pt. Avec une
+     feuille aux vraies dimensions, l'échelle vaut 1 et les points disent la
+     vérité. */
+  .a4-surface--landscape {
+    width: 338.667mm;
+    height: 190.5mm;
+    flex: none;
+    overflow: hidden;
+    background: #ffffff;
+  }
+}
+
+@layer utilities {
+  /* Page backgrounds: colours only, no picture. backdrop-1: the sign-in pages from lg up;
+     backdrop-gray-8: behind every signed-in page */
+  .bg-backdrop-1 {
+    background-image: linear-gradient(135deg, var(--color-primary-dark) 0%, #3ea0d9 100%);
+  }
+  .bg-backdrop-gray-8 {
+    background-color: var(--color-bg);
+  }
+}
+
+/* ============================================================================
+   Commentaire IA — bordure animée en glow rotatif (bleu-atlantis → vert-prairie)
+   Technique : un pseudo-élément carré surdimensionné portant le dégradé
+   conique tourne en `transform: rotate` (animable partout, aucune dépendance
+   à @property), clippé par le wrapper. Le halo extérieur est un box-shadow
+   bicolore statique. L'enfant direct doit poser son propre fond (bg-surface)
+   et un border-radius légèrement inférieur. Couleurs = tokens bleu.atlantis /
+   vert.prairie du tailwind.config.
+   NB : pas d'exception prefers-reduced-motion — les environnements de bureau
+   à distance (Windows multi-session/AVD) l'activent d'office et figeraient
+   cet effet central de l'identité du panneau IA.
+   ========================================================================== */
+.ai-glow {
+  position: relative;
+  padding: 1.5px;
+  overflow: hidden;
+  isolation: isolate;
+  box-shadow:
+    0 0 18px rgba(62, 160, 217, 0.3),
+    0 0 36px rgba(118, 187, 107, 0.18);
+}
+
+.ai-glow::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: 50%;
+  width: 400%;
+  aspect-ratio: 1 / 1;
+  background: conic-gradient(#3ea0d9, #76bb6b, #3ea0d9, #76bb6b, #3ea0d9);
+  transform: translate(-50%, -50%) rotate(0deg);
+  will-change: transform;
+  animation: ai-glow-spin 5s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes ai-glow-spin {
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+/* ============================================================================
+  14. ANALYSIS SIDEBAR — échelle typographique et métrique des champs
+   ========================================================================== */
+
+/* Source de vérité UNIQUE de la densité des barres latérales d'analyse.
+
+   Rien ici ne stylise un composant : ce bloc ne fait que re-régler les
+   variables que lisent déjà `.form-input`, `.ui-field-*` et `.ui-meta`. Tout
+   champ posé dans une sidebar — y compris ceux qu'on ajoutera plus tard —
+   adopte donc la bonne métrique sans une ligne de code supplémentaire, et
+   recalibrer l'ensemble des pages d'analyse revient à éditer ces lignes.
+
+   Pourquoi une seule taille de contrôle : un `<select>`, une barre de
+   recherche, une pastille de fonds et un bouton de raccourci sont tous des
+   réglages de même rang. Les faire varier — ce que faisaient les crans `sm` et
+   `md` hérités du kit — ne hiérarchisait rien, ça ne faisait que du bruit dans
+   une colonne de 320 px. `--field-fz` écrase donc `ui-field-sm` ET
+   `ui-field-md` : les deux crans se rejoignent ici, volontairement.
+
+   `--tbl-fz` n'entre PAS dans ce calcul : le curseur « taille de police »
+   pilote les tableaux et les graphiques, pas les réglages qui les commandent. */
+.analysis-sidebar {
+  /* Contrôles : champs, selects, pastilles, bascules, boutons de période. */
+  --field-fz: var(--font-size-fluid-3xs);
+  --field-pad-y: 0.25rem;
+  --field-pad-x: 0.5rem;
+  --field-radius: 6px;
+  /* Sous-libellés d'une section (PLAGE, RACCOURCIS, ÉVÉNEMENTS…). */
+  --label-fz: var(--font-size-fluid-4xs);
+  /* Texte secondaire : ISIN, aides, compteurs. */
+  --meta-fz: var(--font-size-fluid-4xs);
+
+  /* Trois encres, pas une de plus.
+
+     `--field-fg` porte ce que l'utilisateur a choisi ou doit lire : titre de
+     section, valeur d'un champ, nom d'un fonds, option retenue.
+     `--label-fg` porte ce qui annote : sous-libellés, ISIN, unités, aides, et
+     les options qu'on n'a pas retenues.
+     L'accent (bleu Atlantis) ne passe pas par une variable — il ne s'applique
+     qu'à l'état actif, où il doit trancher, pas s'harmoniser.
+
+     Le gris retenu est le SECONDAIRE, pas le `muted` d'origine : les
+     sous-libellés descendent à 7 px, et le gris le plus clair y devenait
+     illisible sur fond sombre. C'est aussi la teinte qu'avaient déjà la
+     plupart des éléments remplacés, donc rien ne bouge hors barre latérale. */
+  --field-fg: var(--color-text);
+  --label-fg: var(--color-text-secondary);
+  /* Le titre passe DERRIÈRE ce qu'il annonce.
+
+     Il était à l'encre la plus foncée, en majuscules interlettrées et en 500,
+     au-dessus de contrôles gris et plus petits : le libellé criait, la valeur
+     chuchotait. Or c'est la valeur qu'on vient lire et manipuler. Il recule
+     donc d'un cran, et les contrôles gardent `--field-fg`.
+
+     Variable distincte de `--label-fg` pour que ce recul reste circonscrit à
+     la barre latérale : hors de ce contexte, `.eyebrow-content` garde son
+     encre pleine sur l'accueil, le profil et les panneaux de portefeuille. */
+  --title-fg: var(--color-text-secondary);
+
+  /* Rythme vertical — trois valeurs, pas une de plus.
+
+     La colonne en comptait onze, dont sept `gap` différents, et les rapports
+     se contredisaient : un titre à 12 px de son champ dans une section dont
+     les sous-blocs étaient espacés de 16 px, le contenu se retrouvait plus
+     proche du bloc voisin que de son propre titre. D'où l'impression qu'aucune
+     section ne se détache.
+
+     La règle tient en une phrase : beaucoup d'air AU-DESSUS d'un titre, très
+     peu EN DESSOUS. L'espace appartient au groupe qu'il introduit. Le rapport
+     entre l'écart inter-sections et l'écart interne est de 3,5 — en deçà de 3,
+     l'œil ne tranche plus. */
+  --sb-gap-tight: 0.375rem; /* titre → son contrôle */
+  --sb-gap-inner: 0.5rem; /* contrôle → contrôle, dans une même section */
+  --sb-gap-section: 1.75rem; /* section → section */
+}
+
+/* Onglet actif : la même encre que le trait d'accent posé sous son libellé.
+
+   Déclarée ici, après `.eyebrow-content`, et pas au site d'appel : la barre
+   latérale fait reculer l'encre des titres via `--title-fg`, et cette règle-là
+   l'emporterait sur un `text-accent-blue` posé en classe Tailwind — les
+   utilitaires sont déclarés plus haut dans la feuille. */
+.eyebrow-content.is-active {
+  color: var(--color-accent-blue);
+}
+
+/* Empilements de la barre latérale. Toute colonne de réglages passe par l'un
+   de ces trois-là ; aucun `gap-*` en dur ne doit réapparaître. */
+.sb-stack-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sb-gap-section, 1.75rem);
+}
+.sb-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sb-gap-inner, 0.5rem);
+}
+.sb-stack-tight {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sb-gap-tight, 0.375rem);
+}
+
+/* Les contrôles natifs suivent le thème de l'APP, pas celui du système.
+
+   Chrome dessine lui-même l'icône du sélecteur de date, et il en choisit la
+   teinte d'après `color-scheme` : claire sur `dark`, sombre sur `light`. Sans
+   cette déclaration, il s'en remet à la préférence de l'OS — l'icône
+   ressortait donc blanche sur un champ clair dès que Windows était en sombre,
+   et invisible dans le cas inverse.
+
+   Posé sur les champs de date plutôt que sur `:root` : `color-scheme` repeint
+   aussi les ascenseurs, les `<select>` natifs et les champs de saisie, et on
+   ne veut pas déplacer tout ça d'un coup. */
+input[type='date'] {
+  color-scheme: light;
+}
+[data-theme='dark'] input[type='date'] {
+  color-scheme: dark;
+}
+
+/* Sous-libellé d'une section de sidebar. Recette canonique : `SidebarSubLabel`
+   est le seul composant censé l'appliquer. */
+.sidebar-sublabel {
+  font-size: var(--label-fz, var(--font-size-fluid-4xs));
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--label-fg, var(--color-text-muted));
+  font-weight: 400;
+}
+
+/* ============================================================================
+   15. OVERLOOK — additions (the sections above are the sibling app's, kept as is)
+   ========================================================================== */
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Room for the iPhone home bar under fixed bottom elements */
+.pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+/* Scrolls without showing a scrollbar (the panels of a conseil: the page never scrolls, they do) */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

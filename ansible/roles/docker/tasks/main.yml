@@ -1,0 +1,79 @@
+# Docker Engine from Docker's own repository, at the version of group_vars/all.yml (docker_version),
+# and its settings.
+
+- name: Ensure apt's keyrings folder exists
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+# Pinned by its SHA-256: a key already there and right is not asked for again (Docker's server
+# dates its copy anew every few hours, so without it every check would say "changed"), and a key
+# downloaded is refused unless it is this one. Docker changing its key: a pull request.
+- name: Ensure Docker's signing key is there
+  ansible.builtin.get_url:
+    url: https://download.docker.com/linux/ubuntu/gpg
+    dest: /etc/apt/keyrings/docker.asc
+    checksum: sha256:1500c1f56fa9e26b9b8f42452a553675796ade0807cdce11975eb98170b3a570
+    owner: root
+    group: root
+    mode: "0644"
+
+# The same line as in docker.list today: written differently, apt would see the repository twice
+- name: Ensure Docker's repository is configured
+  ansible.builtin.apt_repository:
+    repo: >-
+      deb [arch={{ {'x86_64': 'amd64', 'aarch64': 'arm64'}[ansible_facts.architecture] }}
+      signed-by=/etc/apt/keyrings/docker.asc]
+      https://download.docker.com/linux/ubuntu {{ ansible_facts.distribution_release }} stable
+    filename: docker
+    state: present
+
+# A new version of Docker comes from a change of docker_version, reviewed in a pull request. Held
+# below, so that apt never upgrades it by itself: this task is the only one allowed to.
+- name: Ensure Docker is installed at the pinned version
+  ansible.builtin.apt:
+    name:
+      - "docker-ce={{ docker_version }}"
+      - "docker-ce-cli={{ docker_version }}"
+      - containerd.io
+      - docker-compose-plugin
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+    lock_timeout: 600
+    allow_change_held_packages: true
+
+- name: Ensure apt never upgrades Docker by itself
+  ansible.builtin.dpkg_selections:
+    name: "{{ item }}"
+    selection: hold
+  loop: [docker-ce, docker-ce-cli]
+
+# log-driver: the containers that set no logging of their own (one-off ones) get rotated logs:
+# without it, they would end up filling the disk. The platform's containers log to the journal
+# (docker-compose.yml).
+# live-restore: the containers keep running while Docker restarts (a change here, a new patch
+# version of Docker). A new minor or major version of Docker (29.9 → 29.10) restarts them all.
+- name: Ensure Docker's settings folder exists
+  ansible.builtin.file:
+    path: /etc/docker
+    state: directory
+
+- name: Ensure Docker's settings are in place
+  ansible.builtin.copy:
+    dest: /etc/docker/daemon.json
+    content: |
+      {"log-driver": "local", "live-restore": true}
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart Docker
+
+- name: Ensure Docker is running, and started at boot
+  ansible.builtin.systemd_service:
+    name: docker
+    state: started
+    enabled: true

@@ -1,0 +1,123 @@
+# What the platform needs on the VM besides its containers: its folder, the .env's settings, the
+# backups, the containers' network guard (their files: files/). deploy.sh does the rest at each
+# version: the deploy/ files the containers read, the images, the migrations, the start, the check.
+
+- name: Ensure /opt/platform exists, readable by root only
+  ansible.builtin.file:
+    path: /opt/platform
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+# The .env lives on the data disk, next to the database it opens: a rebuilt VM keeps it.
+# /opt/platform/.env is a link to it. Its passwords are made by deploy.sh, never written here.
+- name: Ensure the .env exists on the data disk, readable by root only
+  ansible.builtin.file:
+    path: /data/secrets/platform.env
+    state: touch
+    owner: root
+    group: root
+    mode: "0600"
+    modification_time: preserve
+    access_time: preserve
+
+- name: Ensure /opt/platform/.env is a link to it
+  ansible.builtin.file:
+    path: /opt/platform/.env
+    src: /data/secrets/platform.env
+    state: link
+
+# The settings of group_vars/all.yml, one line each. Checked first: never an empty value (it would
+# blank the setting), only characters bash and docker compose read the same way, and never a key
+# that deploy.sh manages or a secret.
+- name: Check the settings before writing them
+  ansible.builtin.assert:
+    that:
+      - (item.value | string) | length > 0
+      - (item.value | string) is match('^[A-Za-z0-9 ._~@:/+=,-]+$')
+      - item.key is match('^[A-Z][A-Z0-9_]*$')
+      - item.key is not match('^(TAG|API_DIGEST|WEB_DIGEST|DB_[A-Z]+_PASSWORD|MFA_ENCRYPTION_KEY|MONITOR_PASSWORD|MONITOR_PASSWORD_HASH|GRAPH_CLIENT_SECRET)$')
+    fail_msg: "{{ item.key }}: empty, an unexpected character, or a key deploy.sh manages"
+    quiet: true
+  loop: "{{ platform_env | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+
+# A value with spaces between double quotes, read the same way by bash (deploy.sh and backup.sh
+# source the .env) and by docker compose. No diff: it would show the
+# whole file, passwords included, in the workflow's log.
+- name: Ensure each setting is in the .env
+  ansible.builtin.lineinfile:
+    path: /data/secrets/platform.env
+    regexp: "^{{ item.key }}="
+    line: >-
+      {{ item.key }}={{ '"%s"' | format(item.value) if ' ' in (item.value | string) else item.value }}
+    mode: "0600"
+  loop: "{{ platform_env | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  diff: false
+  notify: Recreate the containers whose settings changed
+
+- name: Ensure the backup script is in place
+  ansible.builtin.copy:
+    src: backup.sh
+    dest: /opt/platform/backup.sh
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Ensure the backups run on weekday evenings
+  ansible.builtin.copy:
+    src: backup.cron
+    dest: /etc/cron.d/overlook-backup
+    owner: root
+    group: root
+    mode: "0644"
+
+# The containers' network guard (imds-guard.sh): Azure's metadata service closed to them, api
+# apart, and WireServer to all of them. Run at every boot before Docker starts the containers (the
+# drop-in), and again once Docker is up (the unit).
+- name: Ensure the network guard's script is in place
+  ansible.builtin.copy:
+    src: imds-guard.sh
+    dest: /opt/platform/imds-guard.sh
+    owner: root
+    group: root
+    mode: "0755"
+  notify: Restart the network guard
+
+- name: Ensure the network guard's unit is in place
+  ansible.builtin.copy:
+    src: overlook-imds-guard.service
+    dest: /etc/systemd/system/overlook-imds-guard.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart the network guard
+
+- name: Ensure the folder of Docker's unit additions exists
+  ansible.builtin.file:
+    path: /etc/systemd/system/docker.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+# Read by systemd at its next reload (the handler's), used at Docker's next start: no restart now
+- name: Ensure the guard runs before Docker starts the containers
+  ansible.builtin.copy:
+    src: docker-imds-guard.conf
+    dest: /etc/systemd/system/docker.service.d/overlook-imds-guard.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart the network guard
+
+- name: Ensure the network guard is on, and on at every boot
+  ansible.builtin.systemd_service:
+    name: overlook-imds-guard
+    enabled: true
+    state: started
+    daemon_reload: true # a unit file copied just above is read first

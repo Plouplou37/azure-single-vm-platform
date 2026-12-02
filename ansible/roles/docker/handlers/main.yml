@@ -1,0 +1,6 @@
+# Only when its settings changed. The containers keep running through it (live-restore, tasks/main.yml)
+
+- name: Restart Docker
+  ansible.builtin.systemd_service:
+    name: docker
+    state: restarted

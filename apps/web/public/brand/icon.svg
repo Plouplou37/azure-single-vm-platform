@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- Default favicon: a white O on the platform's navy. An environment replaces it with its own
+       /brand/icon.svg (deploy/brand/<BRAND>/icon.svg, served by Caddy). -->
+  <rect width="64" height="64" rx="14" fill="#2a4869"/>
+  <circle cx="32" cy="32" r="15" fill="none" stroke="#fff" stroke-width="6"/>
+</svg>
