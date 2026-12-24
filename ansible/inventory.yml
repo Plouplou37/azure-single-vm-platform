@@ -1,0 +1,6 @@
+# One machine: the VM Ansible runs on (deploy/configure.sh, through Run Command). No SSH.
+all:
+  hosts:
+    localhost:
+      ansible_connection: local
+      ansible_python_interpreter: /usr/bin/python3

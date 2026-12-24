@@ -1,0 +1,15 @@
+# Run once at the end of the play, and only if a task notified them
+
+- name: Restart the network guard
+  ansible.builtin.systemd_service:
+    name: overlook-imds-guard
+    state: restarted
+    daemon_reload: true
+
+# Only the containers whose settings changed are recreated, the others keep running. Not before the
+# first deployment, which brings docker-compose.yml.
+- name: Recreate the containers whose settings changed
+  ansible.builtin.command:
+    cmd: docker compose up -d --remove-orphans
+    chdir: /opt/platform
+    removes: /opt/platform/docker-compose.yml

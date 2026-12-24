@@ -1,0 +1,20 @@
+// Public API of the official-document entity: a fund's official documents and their categories
+export {
+  filterList,
+  foldersOf,
+  latest,
+  listOf,
+  NEWEST_FIRST,
+  NO_FILTERS,
+  shareClassText,
+  titleFromFileName,
+  type DocumentCategory,
+  type Folder,
+  type FolderId,
+  type ListFilters,
+  type OfficialDocument,
+  type OfficialDocuments,
+  type OfficialShareClass,
+  type Sort,
+  type SortKey,
+} from "./model/types";

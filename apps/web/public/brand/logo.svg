@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 354 48" width="354" height="48" role="img" aria-label="Overlook">
+  <!-- Default sign-in logo, white on the navy panel. An environment replaces it with its own
+       /brand/logo.svg (deploy/brand/<BRAND>/logo.svg, served by Caddy). -->
+  <text x="177" y="40" text-anchor="middle" fill="#fff" font-family="Arial, Helvetica, sans-serif" font-size="44" font-weight="700" letter-spacing="10">OVERLOOK</text>
+</svg>

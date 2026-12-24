@@ -1,0 +1,4 @@
+# /etc/cron.d/overlook-backup, installed by Ansible (role platform). The VM's clock is UTC: 16:00 and 17:00 UTC
+# are 18:00 in Paris in summer and in winter; backup.sh only runs when it is 18:00 in Paris.
+# Monday to Friday: the VM is off in the evening and at the weekend.
+0 16,17 * * 1-5  root  /opt/platform/backup.sh >> /var/log/overlook-backup.log 2>&1

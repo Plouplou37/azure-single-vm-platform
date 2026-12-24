@@ -1,0 +1,16 @@
+# /etc/systemd/system/overlook-imds-guard.service, installed by Ansible: closes Azure's metadata
+# service (api apart) and WireServer to the containers at every boot, once Docker has created its
+# chains (imds-guard.sh). Run again whenever Docker restarts (PartOf).
+[Unit]
+Description=Overlook: keep the containers away from Azure's metadata service and WireServer
+After=docker.service
+Requires=docker.service
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/opt/platform/imds-guard.sh
+
+[Install]
+WantedBy=multi-user.target docker.service

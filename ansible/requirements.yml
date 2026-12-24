@@ -1,0 +1,7 @@
+# The collections the roles use, each pinned to an exact version: the latest at least two weeks
+# old, from https://galaxy.ansible.com. Installed by deploy/configure.sh before each run.
+collections:
+  - name: community.general # ufw, timezone, filesystem
+    version: "11.4.10"
+  - name: ansible.posix # mount
+    version: "2.2.2"

@@ -1,0 +1,69 @@
+# The data disk (infra/vm.tf, LUN 1) on /data: the database, the uploads being checked, the
+# certificates, the backups, the .env. A VM rebuilt on the existing data disk finds everything again.
+# The rule that matters most: a disk is formatted only when blkid finds nothing at all on it, not
+# even a partition table. Anything else is kept as it is.
+
+- name: Wait for the data disk (Azure may attach it a little after the VM starts)
+  ansible.builtin.wait_for:
+    path: /dev/disk/azure/scsi1/lun1
+    timeout: 600
+
+- name: Find the data disk's device
+  ansible.builtin.stat:
+    path: /dev/disk/azure/scsi1/lun1 # a link to the device (/dev/sdc…): lnk_source
+  register: data_disk_link
+
+# Low-level probe (-p), no cache. 0: something is there; 2: nothing; anything else stops the play
+- name: Look for anything already on the data disk
+  ansible.builtin.command: blkid -p -o export {{ data_disk_link.stat.lnk_source }}
+  register: data_disk_probe
+  changed_when: false
+  failed_when: data_disk_probe.rc not in [0, 2]
+  check_mode: false # read only
+
+- name: Format the data disk, only when it is blank
+  community.general.filesystem:
+    dev: "{{ data_disk_link.stat.lnk_source }}"
+    fstype: ext4
+    opts: -L data
+  when: data_disk_probe.rc == 2
+
+# A blank disk in check mode is not formatted, so it has no UUID yet: nothing to mount
+- name: Read the data disk's UUID
+  ansible.builtin.command: blkid -p -s UUID -o value {{ data_disk_link.stat.lnk_source }}
+  register: data_disk_uuid
+  changed_when: false
+  failed_when: data_disk_uuid.stdout == "" and not ansible_check_mode
+  check_mode: false # read only
+
+# The same /etc/fstab line as today. nofail: the VM still boots without the disk.
+- name: Ensure the data disk is mounted on /data, by its UUID
+  ansible.posix.mount:
+    path: /data
+    src: UUID={{ data_disk_uuid.stdout }}
+    fstype: ext4
+    opts: defaults,nofail
+    dump: "0"
+    passno: "2"
+    state: mounted
+  when: data_disk_uuid.stdout != ""
+
+# Owners and modes only where the platform needs them; the others are left as they are
+- name: Ensure the platform's folders exist on /data
+  ansible.builtin.file:
+    path: /data/{{ item.name }}
+    state: directory
+    owner: "{{ item.owner | default(omit) }}"
+    group: "{{ item.group | default(omit) }}"
+    mode: "{{ item.mode | default(omit) }}"
+  loop:
+    - { name: mysql, owner: "999", group: "999" } # the mysql user of the mysql image
+    - { name: files, owner: "1000", group: "1000" } # the node user of the web and api images
+    - { name: caddy } # the HTTPS certificates
+    - { name: clamav } # the antivirus signatures
+    - { name: backups, mode: "0700" }
+    - { name: backup-state, mode: "0700" } # backup.sh's record of what it sent
+    - { name: backup-sent, mode: "0755" } # changed by each complete backup, watched by Netdata
+    - { name: secrets, mode: "0700" } # the .env
+  loop_control:
+    label: /data/{{ item.name }}
