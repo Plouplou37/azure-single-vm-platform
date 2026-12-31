@@ -160,7 +160,7 @@ services:
   # A trade-off (REQUIREMENTS.md §8): it sees the VM's processes; no docker.sock, so the containers show
   # by id rather than by name, and no "container stopped" alert.
   netdata:
-    image: netdata/netdata:v2.13.0
+    image: netdata/netdata:v2.13.1
     logging: *logging
     hostname: overlook-prod # the name shown on the dashboard and in the alerts
     pid: host # sees the VM's processes
